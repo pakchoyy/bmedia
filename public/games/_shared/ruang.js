@@ -106,7 +106,7 @@
     init: function (o) {
       if (!active) return;
       opt = o; lobby({ msg: 'Menyambungkan ke ruang…' });
-      check(); poll = setInterval(check, 1000);
+      check(); poll = setInterval(check, 2000);
     }
   };
 })(window);

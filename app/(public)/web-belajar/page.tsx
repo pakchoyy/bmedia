@@ -1,3 +1,4 @@
+import { cachedRead } from "@/lib/db";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getWebLinks, WEB_KATEGORI } from "@/lib/links";
@@ -10,7 +11,7 @@ export const metadata: Metadata = {
 export const dynamic = "force-dynamic";
 
 export default async function WebBelajarPage({ searchParams }: { searchParams: { k?: string } }) {
-  const all = await getWebLinks();
+  const all = await cachedRead("web-links", getWebLinks)();
   const kats = WEB_KATEGORI.filter((k) => all.some((w) => w.kategori === k));
   const aktif = kats.includes(searchParams.k ?? "") ? searchParams.k! : "";
   const links = aktif ? all.filter((w) => w.kategori === aktif) : all;

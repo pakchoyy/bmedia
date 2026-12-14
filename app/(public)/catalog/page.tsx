@@ -1,3 +1,4 @@
+import { cachedRead } from "@/lib/db";
 import type { Metadata } from "next";
 import { getApprovedMedia } from "@/lib/queries";
 import SearchFilter from "@/components/SearchFilter";
@@ -16,7 +17,7 @@ export default async function CatalogPage({
 }: {
   searchParams: { kategori?: string; q?: string };
 }) {
-  const media = await getApprovedMedia();
+  const media = await cachedRead("approved-media", getApprovedMedia)();
 
   return (
     <div className="fade-in pb-10">

@@ -333,7 +333,7 @@ function begin(durationMs, name) {
   playing = true; hud(); Sfx.go(); Sfx.music(true);
   const msg = answerMode === 0 ? 'Cari ' + papers.length + ' kertas soal. Catat soalnya di bukumu!' : 'Cari ' + papers.length + ' kertas soal di sekolah, lalu jawab!';
   setInstr(msg); SAY(msg);
-  if (ROOM) { clearInterval(posT); posT = setInterval(syncPos, 350); }
+  if (ROOM) { clearInterval(posT); posT = setInterval(syncPos, 500); }
 }
 function endGame(all) {
   if (!playing) return; playing = false; clearInterval(posT); Sfx.music(false); closePaper();

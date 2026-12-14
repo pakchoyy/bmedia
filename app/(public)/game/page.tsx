@@ -1,3 +1,4 @@
+import { cachedRead } from "@/lib/db";
 import type { Metadata } from "next";
 import Link from "next/link";
 import GameShowcase from "@/components/GameShowcase";
@@ -9,10 +10,10 @@ export const metadata: Metadata = {
   description: "Game edukasi Main-yuk yang bisa memakai soal buatan guru sendiri.",
 };
 
-export const dynamic = "force-dynamic";
+export const revalidate = 60; // ISR
 
 export default async function GameIndexPage() {
-  const s = await getSettings();
+  const s = await cachedRead("settings", getSettings)();
   return (
     <div className="fade-in pb-10">
       <div className="bg-nb-cream dark:bg-[#1d1a3d] border-b-[3px] border-nb-ink dark:border-[var(--nb-ink)] py-10 text-center px-4">

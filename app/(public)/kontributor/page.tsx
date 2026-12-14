@@ -1,3 +1,4 @@
+import { cachedRead } from "@/lib/db";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getKontributor } from "@/lib/queries";
@@ -8,12 +9,12 @@ export const metadata: Metadata = {
   title: "Kontributor",
   description: "Guru-guru yang berbagi karya di Main-yuk. Terima kasih sudah menginspirasi!",
 };
-export const dynamic = "force-dynamic";
+export const revalidate = 60; // ISR
 
 const WARNA = ["bg-nb-yellow", "bg-nb-mint", "bg-nb-pink", "bg-nb-lilac", "bg-nb-orange"];
 
 export default async function KontributorPage() {
-  const list = await getKontributor();
+  const list = await cachedRead("kontributor", getKontributor)();
   const totalKarya = list.reduce((a, k) => a + k.karya, 0);
 
   return (

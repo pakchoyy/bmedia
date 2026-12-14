@@ -1,3 +1,4 @@
+import { cachedRead } from "@/lib/db";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -8,15 +9,16 @@ import GameCard from "@/components/GameCard";
 import Icon from "@/components/Icon";
 import { MEDIA_SITE_ORIGIN } from "@/lib/constants";
 
-export const dynamic = "force-dynamic";
-export const revalidate = 0;
+export const revalidate = 60; // ISR
+// dibuat saat pertama dibuka, lalu di-cache (ISR)
+export function generateStaticParams() { return []; }
 
 interface Props {
   params: { id: string };
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const media = await getMediaById(params.id);
+  const media = await cachedRead("media-" + params.id, () => getMediaById(params.id))();
   if (!media) return { title: "Media Tidak Ditemukan" };
   return {
     title: media.title,
@@ -25,10 +27,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export default async function MediaDetailPage({ params }: Props) {
-  const media = await getMediaById(params.id);
+  const media = await cachedRead("media-" + params.id, () => getMediaById(params.id))();
   if (!media) notFound();
 
-  const allMedia = await getApprovedMedia();
+  const allMedia = await cachedRead("approved-media", getApprovedMedia)();
   const sameMapel = allMedia.filter((m) => m.id !== media.id && m.mapel === media.mapel);
   const recommendations = (
     sameMapel.length >= 3

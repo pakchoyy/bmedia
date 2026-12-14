@@ -1,3 +1,4 @@
+import { cachedRead } from "@/lib/db";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -7,7 +8,8 @@ import GameTile from "@/components/GameTile";
 import { getGamePlays } from "@/lib/queries";
 import Icon from "@/components/Icon";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 60; // ISR
+export function generateStaticParams() { return MAIN_GAMES.map((g) => ({ slug: g.slug })); }
 
 export function generateMetadata({ params }: { params: { slug: string } }): Metadata {
   const g = getGame(params.slug);
@@ -18,7 +20,7 @@ export function generateMetadata({ params }: { params: { slug: string } }): Meta
 export default async function PermainanPage({ params }: { params: { slug: string } }) {
   const g = getGame(params.slug);
   if (!g || g.parent) notFound();
-  const [s, plays] = await Promise.all([getSettings(), getGamePlays()]);
+  const [s, plays] = await cachedRead("settings-plays", () => Promise.all([getSettings(), getGamePlays()]))();
   const meta = gameMeta(s, g);
   const cover = s[coverKey(g.slug)] || g.preview;
   const custom = !g.noSet;

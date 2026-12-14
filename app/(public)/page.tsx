@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { cachedRead } from "@/lib/db";
 import { getHomeKarya, getSiteStats, getUlasan, getGamePlays } from "@/lib/queries";
 import GameCard from "@/components/GameCard";
 import GameTile from "@/components/GameTile";
@@ -12,8 +13,11 @@ import { MAIN_GAMES } from "@/lib/games";
 import { getWebLinks } from "@/lib/links";
 import { getSettings, coverKey, gameMeta, HERO_KEY, HERO_DEFAULT } from "@/lib/settings";
 
-export const dynamic = "force-dynamic";
-export const revalidate = 0;
+// ISR: halaman dibuat ulang paling sering tiap 60 dtk (admin memanggil revalidatePath("/") saat ada perubahan)
+export const revalidate = 60;
+
+const getHomeData = cachedRead("home-data", () =>
+  Promise.all([getHomeKarya(8), getUlasan(), getSiteStats(), getWebLinks(), getSettings(), getGamePlays()]));
 
 function SectionHead({ id, title, mark, desc, href, linkText }: { id: string; title: string; mark: string; desc: string; href?: string; linkText?: string }) {
   return (
@@ -34,9 +38,7 @@ function SectionHead({ id, title, mark, desc, href, linkText }: { id: string; ti
 }
 
 export default async function HomePage() {
-  const [karya, ulasan, stats, links, settings, plays] = await Promise.all([
-    getHomeKarya(8), getUlasan(), getSiteStats(), getWebLinks(), getSettings(), getGamePlays(),
-  ]);
+  const [karya, ulasan, stats, links, settings, plays] = await getHomeData();
   const hero = settings[HERO_KEY] || HERO_DEFAULT;
   // Beranda: satu web dari tiap kategori, lalu tambahan sampai 6
   const satuPerKategori = links.filter((w, i, a) => a.findIndex((x) => x.kategori === w.kategori) === i);
