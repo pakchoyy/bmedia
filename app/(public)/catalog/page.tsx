@@ -3,8 +3,8 @@ import type { Metadata } from "next";
 import { getApprovedMedia } from "@/lib/queries";
 import SearchFilter from "@/components/SearchFilter";
 
-export const dynamic = "force-dynamic";
-export const revalidate = 0;
+// ISR: admin memanggil revalidatePath("/catalog") saat karya berubah; filter ?kategori=&q= dibaca di browser
+export const revalidate = 3600;
 
 export const metadata: Metadata = {
   title: "Karya Guru",
@@ -12,11 +12,7 @@ export const metadata: Metadata = {
     "Jelajahi koleksi media pembelajaran interaktif karya guru Indonesia. Cari, filter, dan gunakan di kelas Anda.",
 };
 
-export default async function CatalogPage({
-  searchParams,
-}: {
-  searchParams: { kategori?: string; q?: string };
-}) {
+export default async function CatalogPage() {
   const media = await cachedRead("approved-media", getApprovedMedia)();
 
   return (
@@ -34,11 +30,7 @@ export default async function CatalogPage({
         </p>
       </div>
 
-      <SearchFilter
-        media={media}
-        initialCategory={searchParams.kategori ?? ""}
-        initialQuery={searchParams.q ?? ""}
-      />
+      <SearchFilter media={media} bacaUrl />
     </div>
   );
 }

@@ -1,11 +1,15 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { CODE_LENGTH, normalizeCode } from "@/lib/soal";
 
 export default function JoinCodeForm({ initialError = "" }: { initialError?: string }) {
   const [code, setCode] = useState("");
   const [error, setError] = useState(initialError);
+  // Halaman statis: pesan ?e=notfound dibaca di browser
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("e") === "notfound") setError("Kode tidak ditemukan. Periksa lagi kode dari gurumu.");
+  }, []);
 
   return (
     <form

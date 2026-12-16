@@ -11,8 +11,7 @@ const CARA: { key: Cara; icon: string; title: string; desc: string; color: strin
   { key: "sendiri", icon: "🙋", title: "Main Sendiri", desc: "Latihan bebas tanpa kode, kapan saja di HP atau laptop.", color: "bg-[#22c55e]" },
 ];
 
-export default function MabarPage({ searchParams }: { searchParams: { e?: string } }) {
-  const err = searchParams.e === "notfound" ? "Kode tidak ditemukan. Periksa lagi kode dari gurumu." : "";
+export default function MabarPage() {
   return (
     <div className="fade-in px-4 py-8 sm:py-10">
       <div className="container mx-auto max-w-[1100px]">
@@ -31,7 +30,7 @@ export default function MabarPage({ searchParams }: { searchParams: { e?: string
             <img src="/maskot/halo.webp" alt="" aria-hidden="true" className="hidden lg:block absolute -top-12 -right-4 w-28 rotate-6 pointer-events-none" />
             <h2 id="kode-judul" className="font-display text-2xl font-bold text-nb-ink dark:text-white mb-1">Punya kode?</h2>
             <p className="text-sm text-slate-500 mb-4">Ketik kode atau scan QR yang ditampilkan guru.</p>
-            <JoinCodeForm initialError={err} />
+            <JoinCodeForm />
           </div>
         </section>
 

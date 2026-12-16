@@ -7,7 +7,7 @@ export const metadata: Metadata = {
   description: "Usulkan game baru, laporkan kendala, atau beri saran untuk Main-yuk.",
 };
 
-export default function UsulanPage({ searchParams }: { searchParams: { jenis?: string } }) {
+export default function UsulanPage() {
   return (
     <div className="fade-in pb-12">
       <div className="bg-nb-cream dark:bg-[#1d1a3d] border-b-[3px] border-nb-ink dark:border-[var(--nb-ink)] py-10 text-center px-4">
@@ -19,7 +19,7 @@ export default function UsulanPage({ searchParams }: { searchParams: { jenis?: s
         </p>
       </div>
       <div className="container mx-auto max-w-[720px] px-4 py-8">
-        <UsulanForm awal={searchParams.jenis} />
+        <UsulanForm />
         <div className="mt-8 text-center space-y-3">
           <p className="text-sm text-slate-600 dark:text-slate-400">Lebih suka ngobrol langsung?</p>
           <WaGroupButton />

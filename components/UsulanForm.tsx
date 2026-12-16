@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 const JENIS = ["Ulasan", "Usulan game", "Kendala / error", "Saran tampilan", "Lainnya"];
 const PERAN = ["Guru", "Murid", "Orang tua", "Lainnya"];
@@ -9,6 +9,11 @@ const field = "w-full rounded-xl border-[3px] border-nb-ink bg-white dark:bg-sla
 export default function UsulanForm({ awal = "Ulasan" }: { awal?: string }) {
   const [f, setF] = useState({ nama: "", kontak: "", jenis: JENIS.includes(awal) ? awal : JENIS[0], pesan: "", website: "", rating: 0, peran: "Guru" });
   const [state, setState] = useState<"idle" | "kirim" | "ok">("idle");
+  // Halaman statis: jenis awal dari ?jenis= dibaca di browser
+  useEffect(() => {
+    const j = new URLSearchParams(window.location.search).get("jenis");
+    if (j && JENIS.includes(j)) setF((x) => ({ ...x, jenis: j }));
+  }, []);
   const [err, setErr] = useState("");
 
   async function submit(e: React.FormEvent) {

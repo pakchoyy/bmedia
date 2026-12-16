@@ -12,12 +12,15 @@ interface SearchFilterProps {
   media: Media[];
   initialCategory?: string;
   initialQuery?: string;
+  /** Halaman statis: ambil ?kategori= dan ?q= dari alamat setelah halaman terbuka. */
+  bacaUrl?: boolean;
 }
 
 export default function SearchFilter({
   media,
   initialCategory = "",
   initialQuery = "",
+  bacaUrl = false,
 }: SearchFilterProps) {
   const [query, setQuery] = useState(initialQuery);
   const [category, setCategory] = useState<string>(initialCategory);
@@ -26,6 +29,13 @@ export default function SearchFilter({
   const [sort, setSort] = useState<"terbaru" | "populer">("terbaru");
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const sentinelRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!bacaUrl) return;
+    const p = new URLSearchParams(window.location.search);
+    if (p.get("q")) setQuery(p.get("q")!);
+    if (p.get("kategori")) setCategory(p.get("kategori")!);
+  }, [bacaUrl]);
 
   const tools = useMemo(() => {
     const t = new Set<string>();
