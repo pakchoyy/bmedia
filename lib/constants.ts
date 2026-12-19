@@ -40,7 +40,7 @@ export const CATEGORY_PLACEHOLDER_COLORS: Record<MediaCategory, string> = {
 };
 
 export const CONTACT_EMAIL = "admin@bgy.id";
-export const CONTACT_WA = "085600410357";
+export const CONTACT_WA = "085701005745";
 export const CONTACT_TIKTOK = "https://www.tiktok.com/@pak.choyy";
 // Isi dengan tautan Saweria/Trakteer/Ko-fi untuk menampilkan tombol dukungan di footer. Kosong = tombol tersembunyi.
 export const DONASI_URL = "/traktir";
