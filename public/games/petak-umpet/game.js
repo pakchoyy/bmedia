@@ -1,4 +1,4 @@
-/* Petak Umpet Kampung Ceria — mode Santai dan Ingat Tempatnya (prototipe: animasi jalan baru satu arah).
+/* Petak Umpet Kampung Ceria — mode Santai, Ingat Tempatnya dan Misi Belajar (prototipe: animasi jalan baru satu arah).
    Dunia 3344x941 (dua layar), kamera mengikuti pemain. Semua posisi memakai titik pijak di kaki. */
 (() => {
 'use strict';
@@ -9,7 +9,7 @@ const cv = $('c'), g = cv.getContext('2d');
 /* ---------- aset ---------- */
 const NAMA = ['village_ground','village_backdrop','foreground_foliage','house_left','house_right','tree_trunk','tree_canopy',
  'clothesline_back','clothesline_front','well_closed','bench','bamboo_fence','plant_pot_flowering','banana_cluster',
- 'hiding_crate_closed','hiding_crate_open','small_cat','player_walk','01_boy_teal',
+ 'hiding_crate_closed','hiding_crate_open','small_cat','clue_box_closed','clue_box_open','player_walk','01_boy_teal',
  '02_girl_hijab_lavender','03_boy_brick_red','04_girl_pigtails_pink','05_boy_curly_blue','06_girl_hijab_navy','07_boy_buzzcut_mustard','08_girl_bob_plum'];
 const A = {};
 function muat() {
@@ -62,6 +62,7 @@ const TEMPAT = [
   { id:'bangkuKanan', nama:'bangku kanan', benda:'bangkuKanan', cek:[2640,585], umpet:[2640,544], klip:[2570,439,2710,548], arah:'dekat bangku di rumah kanan' },
   { id:'pohonKanan', nama:'pohon kanan', benda:'batangKanan', cek:[3077,778], umpet:[3227,756], klip:[3202,560,3267,760], arah:'dekat pohon besar di kanan' },
 ];
+const KOTAK_POS = [[330,552],[1150,880],[1800,570],[2480,650],[2960,556],[1650,870],[760,760],[2700,860]];
 const bendaId = id => BENDA.find(b => b.id === id), tempatId = id => TEMPAT.find(t => t.id === id);
 const skala = y => 0.60 + 0.40 * (y - ATAS) / (BAWAH - ATAS);
 const TINGGI = 215;
@@ -72,30 +73,42 @@ function mulberry(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1
 /* ---------- keadaan ---------- */
 const S = { siap:false, main:false, jeda:true, mode:'santai', preset:'normal', bebas:false, fase:'cari', benih:0, acak:null,
   p:{x:1100,y:820,hadap:1,jarak:0,gerak:false,vx:0,vy:0}, cam:0, teman:[], kucing:null, dekat:null, bantuan:0, cekKosong:0, t:0, goyang:{}, bisu:false,
-  target:0, salah:0, tepat:0, intip:0, tAmati:0, tIntip:0, tGeli:0, main0:0 };
+  target:0, salah:0, tepat:0, intip:0, tAmati:0, tIntip:0, tGeli:0, main0:0,
+  z:1.22, cx:0, cy:0, intro:0, fokus:null, getar:0, kotak:[], soal:null, fx:[], ekor:[], paket:window.PAKET_CONTOH };
+const ZD = 1.22;
 const TEMAN_IMG = ['04_girl_pigtails_pink','03_boy_brick_red','02_girl_hijab_lavender','05_boy_curly_blue','06_girl_hijab_navy','07_boy_buzzcut_mustard','08_girl_bob_plum'];
 const TEMAN_NAMA = ['Rani','Bimo','Sari','Dodi','Aisyah','Tegar','Lala'];
 
 function rondeBaru(benih) {
   S.benih = benih || (Date.now() % 1000000); S.acak = mulberry(S.benih);
-  const n = S.mode === 'ingat' ? PRESET[S.preset].n : 3;
-  const urut = TEMPAT.map((_, i) => i); for (let i = urut.length - 1; i > 0; i--) { const j = Math.floor(S.acak() * (i + 1)); [urut[i], urut[j]] = [urut[j], urut[i]]; }
+  const soalSah = (S.paket.soal || []).filter(soalValid);
+  const n = S.mode === 'ingat' ? PRESET[S.preset].n : S.mode === 'misi' ? Math.max(1, Math.min(3, soalSah.length)) : 3;
+  const acakUrut = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(S.acak() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const urut = acakUrut(TEMPAT.map((_, i) => i));
   const siapa = Math.floor(S.acak() * TEMAN_IMG.length);
   S.teman = []; for (let k = 0; k < n; k++) { const tp = TEMPAT[urut[k]], i = (siapa + k) % TEMAN_IMG.length;
-    S.teman.push({ img:TEMAN_IMG[i], nama:TEMAN_NAMA[i], tempat:tp.id, x:tp.umpet[0], y:tp.umpet[1], ketemu:false, anim:0, tx:0, ty:0, bantu:0 }); }
-  Object.assign(S.p, { x:1100, y:820, hadap:1, jarak:0, gerak:false, vx:0, vy:0 }); S.cam = Math.max(0, Math.min(WD - VW, S.p.x - VW / 2));
+    S.teman.push({ img:TEMAN_IMG[i], nama:TEMAN_NAMA[i], tempat:tp.id, x:tp.umpet[0], y:tp.umpet[1], ketemu:false, anim:0, bantu:0, hadap:1, terbuka:false }); }
+  S.kotak = []; if (S.mode === 'misi') { const pos = acakUrut(KOTAK_POS.map((_, i) => i)), so = acakUrut(soalSah.map((_, i) => i));
+    for (let k = 0; k < n; k++) { const q = soalSah[so[k]]; S.kotak.push({ x:KOTAK_POS[pos[k]][0], y:KOTAK_POS[pos[k]][1], q, urut:acakUrut(q.pilihan.map(p => p.id)), dicoba:[], salah:0, selesai:false, hasil:null, teman:k, goyang:-9 }); } }
+  S.salinPaket = JSON.stringify(soalSah.length);
+  Object.assign(S.p, { x:1100, y:820, hadap:1, jarak:0, gerak:false, vx:0, vy:0 }); S.fx = []; S.ekor = []; S.fokus = null; S.getar = 0; S.soal = null; $('lSoal').hidden = true;
+  S.intro = S.mode === 'ingat' ? 0 : 2.4; S.z = S.intro ? .58 : ZD; kamera(1, true);
   S.kucing = null; S.bantuan = 0; S.cekKosong = 0; S.goyang = {}; S.tanda = null; S.t = 0; S.tGeli = 0; S.main0 = 0;
   S.target = 0; S.salah = 0; S.tepat = 0; S.intip = 0; S.salahTotal = 0;
   for (const b of BENDA) if (b.peti) b.img = 'hiding_crate_closed';
-  $('lMenang').hidden = true; $('bIntip').hidden = true; document.body.classList.toggle('ingat', S.mode === 'ingat');
+  $('lMenang').hidden = true; $('bIntip').hidden = true; document.body.classList.toggle('ingat', S.mode === 'ingat'); document.body.classList.toggle('misi', S.mode === 'misi'); potret();
   if (S.mode === 'ingat') { fase('amati'); S.tAmati = PRESET[S.preset].dtk; }
+  else if (S.mode === 'misi') { fase('cari'); misiBelajar(); pesan(n < 3 ? 'Paket ini punya ' + n + ' soal, jadi ada ' + n + ' misi.' : 'Cari kotak petunjuk berwarna biru kehijauan.', 3600); }
   else { fase('cari'); $('misi').textContent = 'Temukan ' + n + ' teman'; pesan('Teman sudah bersembunyi. Yuk cari!', 3200); }
   perbaruiHitung(); window.__pu = S;
 }
-function fase(f) { S.fase = f; const am = f === 'amati' || f === 'intip'; document.body.classList.toggle('amati', am); $('amati').hidden = !am; $('bHafal').hidden = f !== 'amati'; lepasSemua();
+function fase(f) { S.fase = f; document.body.classList.remove('pesta'); const am = f === 'amati' || f === 'intip'; document.body.classList.toggle('amati', am); $('amati').hidden = !am; $('bHafal').hidden = f !== 'amati'; lepasSemua();
   if (f === 'cari' && S.mode === 'ingat') misiIngat(); if (f === 'amati') $('misi').textContent = 'Amati dan ingat'; }
 function misiIngat() { const tm = S.teman[S.target]; if (tm) { $('misi').textContent = 'Temukan ' + tm.nama; pesan('Sekarang cari ' + tm.nama + '. Di mana tadi tempatnya?', 3400); } }
-function perbaruiHitung(){ $('hitung').textContent = S.teman.filter(t => t.ketemu).length + ' / ' + S.teman.length; }
+function perbaruiHitung(){ S.teman.forEach((t, i) => { const c = $('hitung').children[i]; if (c) c.classList.toggle('ada', t.ketemu); }); }
+function potret() { const el = $('hitung'); el.textContent = ''; for (const t of S.teman) { const c = document.createElement('canvas'); c.width = c.height = 96; const im = A[t.img]; if (im) { const s = im.width * .78; c.getContext('2d').drawImage(im, im.width * .11, im.height * .015, s, s, 0, 0, 96, 96); } c.title = t.nama; el.appendChild(c); } }
+function soalValid(q) { return q && q.tanya && q.bahas && Array.isArray(q.pilihan) && q.pilihan.length >= 2 && q.pilihan.length <= 4 && q.pilihan.some(p => p.id === q.benar) && new Set(q.pilihan.map(p => p.id)).size === q.pilihan.length; }
+function misiBelajar() { const buka = S.teman.find(t => t.terbuka && !t.ketemu); $('misi').textContent = buka ? 'Cari ' + buka.nama + ' ' + tempatId(buka.tempat).arah : S.kotak.some(k => !k.selesai) ? 'Cari kotak petunjuk' : 'Temukan temanmu'; }
 
 /* ---------- suara ---------- */
 let ac = null;
@@ -129,22 +142,46 @@ document.addEventListener('contextmenu', e => e.preventDefault());
 const RK = 15;
 function nabrak(x, y) { if (x < 40 || x > WD - 40 || y < ATAS || y > BAWAH) return true;
   for (const b of BENDA) for (const c of b.col) { const nx = Math.max(c[0], Math.min(x, c[2])), ny = Math.max(c[1], Math.min(y, c[3])); if ((x - nx) ** 2 + (y - ny) ** 2 < RK * RK) return true; }
+  for (const k of S.kotak) { const nx = Math.max(k.x - 30, Math.min(x, k.x + 30)), ny = Math.max(k.y - 22, Math.min(y, k.y)); if ((x - nx) ** 2 + (y - ny) ** 2 < RK * RK) return true; }
   return false; }
 
 /* ---------- periksa ---------- */
-function tempatDekat() { let best = null, bd = 78; for (const t of TEMPAT) { const d = Math.hypot(S.p.x - t.cek[0], S.p.y - t.cek[1]); if (d < bd) { bd = d; best = t; } } return best; }
-function temukan(tm, tp) { tm.ketemu = true; tm.anim = S.t; tm.sx = tm.x; tm.sy = tm.y; tm.tx = tp.cek[0] + 46; tm.ty = tp.cek[1] + 6; nada(660, 880, 1175); perbaruiHitung(); }
-function periksa() { if (!S.main || S.jeda || S.fase !== 'cari') return; const tp = S.dekat; if (!tp) { bunyi(180, .08, 'triangle', .06); pesan('Dekati dulu tempat yang mau diperiksa.', 1800); return; }
-  S.goyang[tp.benda] = S.t; const diSini = S.teman.find(t => t.tempat === tp.id && !t.ketemu), semua = () => S.teman.every(t => t.ketemu);
+function tempatDekat() { let best = null, bd = 78; for (const t of TEMPAT) { const d = Math.hypot(S.p.x - t.cek[0], S.p.y - t.cek[1]); if (d < bd) { bd = d; best = t; } }
+  for (const k of S.kotak) { const d = Math.hypot(S.p.x - k.x, S.p.y - (k.y + 30)); if (d < 70 && d < bd) { bd = d; best = k; } } return best; }
+const SERU = ['Yah, ketahuan!', 'Hehe, kamu hebat!', 'Aduh, ketemu deh!', 'Wah, cepat sekali!'];
+function temukan(tm, tp) { tm.ketemu = true; tm.anim = S.t; tm.sx = tm.x; tm.sy = tm.y; tm.tx = tp.cek[0] + (S.p.x > tp.cek[0] ? -52 : 52); tm.ty = tp.cek[1] + 4; tm.seru = SERU[Math.floor(Math.random() * SERU.length)]; nada(660, 880, 1175, 1320); perbaruiHitung();
+  S.fokus = { x:(S.p.x + tm.tx) / 2, y:tm.ty - 60, t:1.5 }; for (let i = 0; i < 26; i++) { const a = Math.random() * 6.283, v = 120 + Math.random() * 260; S.fx.push({ j:'bintang', x:tm.tx, y:tm.ty - 90, vx:Math.cos(a) * v, vy:Math.sin(a) * v - 160, t:0, u:.9 + Math.random() * .6, w:['#ffd34d','#ff8a5c','#5cc8b8','#fff3b0','#f47fa4'][i % 5], r:Math.random() * 6 }); } }
+function periksa() { if (!S.main || S.jeda || S.fase !== 'cari' || S.intro > 0 || S.soal) return; const tp = S.dekat; if (!tp) { bunyi(180, .08, 'triangle', .06); pesan('Dekati dulu tempat yang mau diperiksa.', 1800); return; }
+  if (tp.q) { tp.goyang = S.t; bukaSoal(tp); return; }
+  S.goyang[tp.benda] = S.t; S.getar = .25; const diSini = S.teman.find(t => t.tempat === tp.id && !t.ketemu), semua = () => S.teman.every(t => t.ketemu);
   if (S.mode === 'ingat') { const tm = S.teman[S.target]; if (!tm) return;
     if (diSini === tm) { temukan(tm, tp); if (S.salah === 0) S.tepat++; S.salah = 0; $('bIntip').hidden = true; S.target++;
       pesan('Tepat! ' + tm.nama + ' memang di ' + tp.nama + '.', 2200); if (semua()) setTimeout(menang, 2200); else setTimeout(() => { if (S.fase === 'cari') misiIngat(); }, 2300); }
     else { S.salah++; S.salahTotal++; bunyi(300, .14, 'triangle', .08, 180); pesan('Belum tepat. Coba ingat tempat ' + tm.nama + '.', 2600); if (S.salah >= 2) $('bIntip').hidden = false; }
     return; }
-  if (diSini) { temukan(diSini, tp); const sisa = S.teman.filter(t => !t.ketemu).length; pesan('Ketemu! ' + diSini.nama + ' sembunyi di ' + tp.nama + '.' + (sisa ? ' Tinggal ' + sisa + ' teman lagi.' : ''), 2800); if (semua()) setTimeout(menang, 2900); return; }
+  if (S.mode === 'misi' && diSini && !diSini.terbuka) { nada(950, 1100, 1000); pesan('Ada suara cekikikan… Buka kotak petunjuk dulu supaya yakin.', 3000); return; }
+  if (diSini) { temukan(diSini, tp); if (S.mode === 'misi') setTimeout(misiBelajar, 200); const sisa = S.teman.filter(t => !t.ketemu).length; pesan('Ketemu! ' + diSini.nama + ' sembunyi di ' + tp.nama + '.' + (sisa ? ' Tinggal ' + sisa + ' teman lagi.' : ''), 2800); if (semua()) setTimeout(menang, 2900); return; }
   S.cekKosong++; bunyi(300, .14, 'triangle', .08, 180); const b = bendaId(tp.benda);
   if (b.peti && !S.kucing) { b.img = 'hiding_crate_open'; S.kucing = { x:tp.cek[0] - 70, y:tp.cek[1] + 4, t:S.t }; bunyi(900, .25, 'sawtooth', .05, 500); pesan('Eh, isinya kucing! Bukan di sini.', 2400); }
   else pesan(['Kosong. Cuma angin lewat.','Tidak ada siapa-siapa di sini.','Hmm, bukan di sini.'][S.cekKosong % 3], 2000); }
+
+/* ---------- panel soal (mode misi) ---------- */
+function bukaSoal(k) { S.soal = k; lepasSemua(); S.p.vx = S.p.vy = 0; bunyi(700, .12, 'triangle', .1, 1000); $('petunjuk').hidden = true; gambarSoal(); $('lSoal').hidden = false; }
+function gambarSoal() { const k = S.soal, q = k.q; $('sTopik').textContent = (q.topik || 'Tantangan') + (k.selesai ? ' · sudah dijawab' : '');
+  $('sTanya').textContent = q.tanya; const box = $('sPilihan'); box.textContent = '';
+  for (const id of k.urut) { const p = q.pilihan.find(x => x.id === id), b = document.createElement('button'); b.textContent = p.teks; b.dataset.id = id;
+    if (k.dicoba.includes(id)) b.classList.add('salah'); if (k.selesai && id === q.benar) b.classList.add('benar'); b.disabled = k.selesai || k.dicoba.includes(id); b.onclick = () => jawab(id); box.appendChild(b); }
+  const um = $('sUmpan'), lj = $('bSoalLanjut');
+  if (k.selesai) { um.hidden = false; um.textContent = (k.hasil === 'bantuan' ? 'Jawaban yang tepat sudah ditandai hijau. ' : k.hasil === 'mandiri' ? 'Benar! ' : 'Benar, setelah mencoba lagi. ') + q.bahas; lj.hidden = false; lj.textContent = k.hasil === 'bantuan' ? 'Lanjut dengan bantuan' : 'Lihat petunjuk'; }
+  else if (k.salah === 1) { um.hidden = false; um.textContent = 'Belum tepat. ' + (q.hint ? 'Petunjuk: ' + q.hint : 'Coba sekali lagi.'); lj.hidden = true; }
+  else { um.hidden = true; lj.hidden = true; } }
+function jawab(id) { const k = S.soal; if (!k || k.selesai) return;
+  if (id === k.q.benar) { k.selesai = true; k.hasil = k.salah === 0 ? 'mandiri' : 'coba'; nada(660, 880, 1175); }
+  else { k.dicoba.push(id); k.salah++; bunyi(300, .14, 'triangle', .08, 180); if (k.salah >= 2) { k.selesai = true; k.hasil = 'bantuan'; } }
+  gambarSoal(); }
+function tutupSoal() { const k = S.soal; if (!k) return; S.soal = null; $('lSoal').hidden = true; last = 0;
+  if (k.selesai && !k.diberi) { k.diberi = true; const tm = S.teman[k.teman]; tm.terbuka = true; misiBelajar(); pesan('Petunjuk: cari ' + tm.nama + ' ' + tempatId(tm.tempat).arah + '.', 5200); bunyi(880, .2, 'sine', .1); } }
+$('bTutupSoal').onclick = tutupSoal; $('bSoalLanjut').onclick = tutupSoal;
 
 $('bBantu').onclick = () => { if (!S.main || S.jeda || S.mode !== 'santai') return; const sisa = S.teman.filter(t => !t.ketemu); if (!sisa.length) return;
   const jarak = t => { const c = tempatId(t.tempat).cek; return Math.hypot(S.p.x - c[0], S.p.y - c[1]); };
@@ -158,17 +195,23 @@ $('bSuara').onclick = () => { S.bisu = !S.bisu; $('gel').style.display = S.bisu 
 function jeda(v) { if (!S.main) return; S.jeda = v; lepasSemua(); $('lJeda').hidden = !v; $('benih').textContent = 'Kode ronde: ' + S.benih; last = 0; }
 $('bJeda').onclick = () => jeda(true); $('bLanjut').onclick = () => jeda(false);
 function mulai(mode) { S.mode = mode; S.bebas = $('cBebas').checked; S.main = true; rondeBaru(+new URLSearchParams(location.search).get('benih') || 0); S.jeda = false; $('lMuat').hidden = true; $('lJeda').hidden = true; last = 0; bunyi(520, .1); }
-function keMenu() { S.main = false; S.jeda = true; document.body.classList.remove('amati'); $('amati').hidden = true; $('bIntip').hidden = true; $('lJeda').hidden = true; $('lMenang').hidden = true; $('lMuat').hidden = false; }
-$('bSantai').onclick = () => mulai('santai'); $('bIngat').onclick = () => mulai('ingat');
+function keMenu() { document.body.classList.remove('pesta'); S.main = false; S.jeda = true; S.soal = null; $('lSoal').hidden = true; S.fase = 'cari'; document.body.classList.remove('amati'); $('amati').hidden = true; $('bIntip').hidden = true; $('lJeda').hidden = true; $('lMenang').hidden = true; $('lMuat').hidden = false; }
+$('bSantai').onclick = () => mulai('santai'); $('bIngat').onclick = () => mulai('ingat'); $('bMisi').onclick = () => mulai('misi');
 document.querySelectorAll('#preset button').forEach(b => b.onclick = () => { S.preset = b.dataset.p; document.querySelectorAll('#preset button').forEach(x => x.classList.toggle('pilih', x === b)); });
 $('bBaru').onclick = $('bLagi').onclick = () => { rondeBaru(); S.jeda = false; $('lJeda').hidden = true; last = 0; };
 $('bMode1').onclick = $('bMode2').onclick = keMenu;
 $('bPaksa').onclick = () => document.body.classList.add('paksa');
-function menang() { if (!S.main) return; S.jeda = true; const n = S.teman.length;
-  $('hasil').textContent = S.mode === 'ingat'
-    ? n + ' teman ditemukan. Tepat pada pemeriksaan pertama: ' + S.tepat + ' dari ' + n + '. Intip lagi dipakai ' + S.intip + ' kali.'
-    : n + ' teman ditemukan dalam ' + Math.round(S.main0) + ' detik' + (S.bantuan ? ', memakai ' + S.bantuan + ' petunjuk.' : ', tanpa petunjuk.');
-  $('lMenang').hidden = false; bunyi(784, .3, 'sine', .12); }
+function menang() { if (!S.main) return; const n = S.teman.length; S.fase = 'pesta'; document.body.classList.add('pesta'); lepasSemua(); S.fokus = null; let teks;
+  if (S.mode === 'ingat') teks = n + ' teman ditemukan. Tepat pada pemeriksaan pertama: ' + S.tepat + ' dari ' + n + '. Intip lagi dipakai ' + S.intip + ' kali.';
+  else if (S.mode === 'misi') { const h = j => S.kotak.filter(k => k.hasil === j).length, ulang = S.kotak.filter(k => k.hasil !== 'mandiri').map(k => k.q.topik).filter(Boolean);
+    teks = n + ' teman ditemukan. Soal dijawab benar sendiri: ' + h('mandiri') + '. Benar setelah mencoba lagi: ' + h('coba') + '. Selesai dengan bantuan: ' + h('bantuan') + '.' + (ulang.length ? ' Bisa dilatih lagi: ' + ulang.join(', ') + '.' : ''); }
+  else teks = n + ' teman ditemukan dalam ' + Math.round(S.main0) + ' detik' + (S.bantuan ? ', memakai ' + S.bantuan + ' petunjuk.' : ', tanpa petunjuk.');
+  $('hasil').textContent = teks; $('lMenang').hidden = false; nada(523, 659, 784, 1047); }
+function kamera(dt, langsung) { const p = S.p; let zt = ZD, fx = p.x + p.vx * .4, fy = p.y - 70;
+  if (S.intro > 0) { const k = S.intro / 2.4; zt = ZD - (ZD - .58) * k * k; } else if (S.fokus) { zt = 1.5; fx = S.fokus.x; fy = S.fokus.y; } else if (S.fase === 'pesta') zt = 1.34;
+  const a = langsung ? 1 : Math.min(1, dt * 3.2); S.z += (zt - S.z) * a; const w = VW / S.z, h = H / S.z;
+  const tx = w >= WD ? (WD - w) / 2 : Math.max(0, Math.min(WD - w, fx - w / 2)), ty = h >= H ? (H - h) / 2 : Math.max(0, Math.min(H - h, fy - h * (S.fase === 'pesta' ? .3 : .56)));
+  const b = langsung ? 1 : Math.min(1, dt * 4.2); S.cx += (tx - S.cx) * b; S.cy += (ty - S.cy) * b; S.cam = S.cx; }
 
 /* ---------- langkah ---------- */
 let last = 0, tLangkah = 0;
@@ -176,6 +219,11 @@ function langkah(dt) {
   S.t += dt; const p = S.p;
   if (S.fase === 'amati') { if (!S.bebas) { S.tAmati -= dt; if (S.tAmati <= 0) fase('cari'); } $('amatiTeks').textContent = 'Ingat tempat mereka' + (S.bebas ? '' : ' · ' + Math.max(0, Math.ceil(S.tAmati)) + ' detik'); return; }
   if (S.fase === 'intip') { S.tIntip -= dt; $('amatiTeks').textContent = 'Intip tempat ' + S.teman[S.target].nama; if (S.tIntip <= 0) fase('cari'); return; }
+  efek(dt);
+  if (S.intro > 0) { S.intro -= dt; if (jx || jy || Object.values(kunci).some(Boolean)) S.intro = Math.min(S.intro, .25); kamera(dt); return; }
+  if (S.fokus && (S.fokus.t -= dt) <= 0) S.fokus = null;
+  if (S.getar > 0) S.getar -= dt;
+  if (S.fase === 'pesta') { p.vx = p.vy = 0; p.gerak = false; ikut(dt); kamera(dt); if (Math.random() < dt * 14) S.fx.push({ j:'bintang', x:S.cx + Math.random() * VW / S.z, y:S.cy - 10, vx:(Math.random() - .5) * 60, vy:80 + Math.random() * 120, t:0, u:3, w:['#ffd34d','#ff8a5c','#5cc8b8','#f47fa4'][Math.floor(Math.random() * 4)], r:Math.random() * 6, ringan:true }); return; }
   S.main0 += dt; let dx = jx, dy = jy;
   if (kunci['arrowleft'] || kunci['a']) dx -= 1; if (kunci['arrowright'] || kunci['d']) dx += 1; if (kunci['arrowup'] || kunci['w']) dy -= 1; if (kunci['arrowdown'] || kunci['s']) dy += 1;
   const m = Math.hypot(dx, dy); if (m > 1) { dx /= m; dy /= m; }
@@ -184,14 +232,34 @@ function langkah(dt) {
   const sx = p.vx * dt, sy = p.vy * dt, laju = Math.hypot(p.vx, p.vy); p.gerak = laju > 24;
   if (laju > 1) { let gx = false, gy = false; if (!nabrak(p.x + sx, p.y)) { p.x += sx; gx = true; } else p.vx = 0; if (!nabrak(p.x, p.y + sy)) { p.y += sy; gy = true; } else p.vy = 0;
     if (Math.abs(p.vx) > 30) p.hadap = p.vx > 0 ? 1 : -1; if (gx || gy) p.jarak += Math.hypot(gx ? sx : 0, gy ? sy : 0) / skala(p.y);
-    if (p.gerak && S.t - tLangkah > .29) { tLangkah = S.t; bunyi(110 + Math.random() * 30, .05, 'triangle', .035); } }
-  const camT = Math.max(0, Math.min(WD - VW, p.x + p.vx * .45 - VW / 2)); S.cam += (camT - S.cam) * Math.min(1, dt * 4.5);
+    if (p.gerak && S.t - tLangkah > .29) { tLangkah = S.t; bunyi(110 + Math.random() * 30, .05, 'triangle', .035); S.fx.push({ j:'debu', x:p.x - p.hadap * 10, y:p.y - 2, vx:-p.hadap * 20, vy:-14, t:0, u:.55 }); }
+    S.ekor.push([p.x, p.y]); if (S.ekor.length > 400) S.ekor.shift(); }
+  kamera(dt); ikut(dt);
   S.dekat = tempatDekat();
   if (S.mode === 'santai' && S.t - S.tGeli > 8) { S.tGeli = S.t; const sisa = S.teman.filter(t => !t.ketemu); if (sisa.length) { const tm = sisa[Math.floor(Math.random() * sisa.length)], tp = tempatId(tm.tempat);
     if (Math.hypot(p.x - tp.cek[0], p.y - tp.cek[1]) < 520) { S.goyang[tp.benda] = S.t; nada(950, 1100, 1000); } } }
-  for (const t of S.teman) { if (!t.ketemu) continue; if (!t.jalan && S.t - t.anim > 1.5) { t.jalan = S.t; t.sx = t.tx; t.sy = t.ty; const i = S.teman.filter(o => o.jalan).length; t.tx = S.p.x < WD / 2 ? 960 + i * 75 : 2360 + i * 75; t.ty = 690; }
-    const awal = t.jalan || t.anim, lama = t.jalan ? 1.4 : .45, q = Math.min(1, (S.t - awal) / lama), e = q * q * (3 - 2 * q); t.x = t.sx + (t.tx - t.sx) * e; t.y = t.sy + (t.ty - t.sy) * e; }
 }
+// teman yang sudah ketemu mengikuti di belakang pemain, berbaris mengikuti jejaknya
+function ikut(dt) { let urut = 0; for (const t of S.teman) { if (!t.ketemu) continue; urut++; const k = S.t - t.anim;
+    if (k < 1.3) { const q = Math.min(1, k / .45), e = q * q * (3 - 2 * q); t.x = t.sx + (t.tx - t.sx) * e; t.y = t.sy + (t.ty - t.sy) * e; continue; }
+    const jejak = S.ekor[Math.max(0, S.ekor.length - 1 - urut * 26)] || [S.p.x - S.p.hadap * 60 * urut, S.p.y]; let gx = jejak[0], gy = jejak[1];
+    if (Math.hypot(S.p.x - gx, S.p.y - gy) < 52 * urut) { gx = t.x; gy = t.y; }
+    const ox = t.x; t.x += (gx - t.x) * Math.min(1, dt * 5); t.y += (gy - t.y) * Math.min(1, dt * 5); t.laju = Math.abs(t.x - ox) / Math.max(dt, .001); if (Math.abs(t.x - ox) > .3) t.hadap = t.x > ox ? 1 : -1; t.langkah = (t.langkah || 0) + Math.hypot(t.x - ox, 0) + Math.abs(gy - t.y) * .1; } }
+// partikel suasana: daun jatuh, kupu-kupu, debu langkah, bintang perayaan
+function efek(dt) { const fx = S.fx;
+  if (Math.random() < dt * 1.6) fx.push({ j:'daun', x:S.cx + Math.random() * VW / S.z, y:S.cy - 20, vx:-20 - Math.random() * 30, vy:38 + Math.random() * 30, t:0, u:9, r:Math.random() * 6, w:Math.random() < .5 ? '#8fae3c' : '#d9b441' });
+  if (!S.kupu) S.kupu = [0, 1, 2, 3].map(i => ({ x:500 + i * 800, y:560 + i * 40, ax:500 + i * 800, ay:600, f:i * 2, w:['#f4a53a','#fff3b0','#f47fa4','#8fd0e8'][i] }));
+  for (const k of S.kupu) { k.f += dt; k.x = k.ax + Math.sin(k.f * .5) * 260 + Math.sin(k.f * 1.7) * 40; k.y = k.ay + Math.sin(k.f * .8) * 90 + Math.sin(k.f * 2.3) * 22; }
+  for (let i = fx.length - 1; i >= 0; i--) { const f = fx[i]; f.t += dt; if (f.t > f.u) { fx.splice(i, 1); continue; }
+    if (f.j === 'bintang') { if (!f.ringan) f.vy += 620 * dt; f.r += dt * 6; } else if (f.j === 'daun') { f.vx += Math.sin(f.t * 3 + f.r) * 40 * dt; f.r += dt * 2; }
+    f.x += f.vx * dt; f.y += f.vy * dt; } }
+function gbrEfek() { for (const f of S.fx) { const a = Math.min(1, (f.u - f.t) * 2.5); g.save(); g.globalAlpha = a; g.translate(f.x, f.y);
+    if (f.j === 'debu') { g.fillStyle = '#c9a36a'; g.globalAlpha = a * .45; g.beginPath(); g.arc(0, 0, 6 + f.t * 26, 0, 7); g.fill(); }
+    else if (f.j === 'daun') { g.rotate(f.r); g.fillStyle = f.w; g.beginPath(); g.ellipse(0, 0, 9, 4, 0, 0, 7); g.fill(); }
+    else { g.rotate(f.r); g.fillStyle = f.w; g.beginPath(); for (let i = 0; i < 5; i++) { g.lineTo(Math.cos(i * 1.2566) * 9, Math.sin(i * 1.2566) * 9); g.lineTo(Math.cos(i * 1.2566 + .628) * 4, Math.sin(i * 1.2566 + .628) * 4); } g.fill(); }
+    g.restore(); }
+  for (const k of S.kupu || []) { const s = Math.abs(Math.sin(k.f * 14)); g.save(); g.translate(k.x, k.y); g.fillStyle = k.w; g.strokeStyle = '#5a3608'; g.lineWidth = 1; for (const d of [-1, 1]) { g.beginPath(); g.ellipse(d * 6 * s, -2, 7 * s + 1, 8, d * .5, 0, 7); g.fill(); g.stroke(); } g.restore(); } }
+function gelembung(x, y, teks) { g.save(); g.font = '700 22px system-ui,sans-serif'; const w = g.measureText(teks).width + 28; g.fillStyle = '#fffdf5'; g.strokeStyle = '#3b2a14'; g.lineWidth = 2.5; g.beginPath(); g.roundRect(x - w / 2, y - 40, w, 38, 16); g.fill(); g.stroke(); g.beginPath(); g.moveTo(x - 8, y - 3); g.lineTo(x, y + 9); g.lineTo(x + 8, y - 3); g.fillStyle = '#fffdf5'; g.fill(); g.stroke(); g.fillRect(x - 9, y - 6, 18, 5); g.fillStyle = '#3b2a14'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(teks, x, y - 21); g.restore(); }
 
 /* ---------- gambar ---------- */
 function gbrKaki(img, x, y, w, alpha = 1, balik = 1, sx = 0, sw = 0, lompat = 0, miring = 0, regang = 1) { const im = A[img]; if (!im) return; const fw = sw || im.width, h = w * im.height / fw;
@@ -205,12 +273,14 @@ function gambar() {
   const ringkas = S.fase === 'amati' || S.fase === 'intip', ingat = S.mode === 'ingat';
   g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#31401f'; g.fillRect(0, 0, VW, H);
   // tampilan ringkas: seluruh kampung terlihat sekaligus, tanpa perjalanan kamera
-  if (ringkas) g.setTransform(.5, 0, 0, .5, 0, H * .25); else g.setTransform(1, 0, 0, 1, -Math.round(S.cam), 0);
+  const gt = S.getar > 0 ? Math.sin(S.t * 70) * 5 * S.getar : 0;
+  if (ringkas) g.setTransform(.5, 0, 0, .5, 0, H * .25); else g.setTransform(S.z, 0, 0, S.z, -S.cx * S.z + gt, -S.cy * S.z);
   latar();
   const p = S.p, sp = skala(p.y), hp = TINGGI * sp, daftar = [], jb = bendaId('jemurB');
   for (const b of BENDA) daftar.push({ y:b.y, b }); daftar.push({ y:jb.y + 1, kain:true });
   for (const t of S.teman) { if (!t.ketemu && (ringkas || ingat)) continue; daftar.push({ y:t.ketemu ? t.y : bendaId(tempatId(t.tempat).benda).y - 0.5, t }); }
   if (S.kucing) daftar.push({ y:S.kucing.y, kucing:true });
+  for (const k of S.kotak) daftar.push({ y:k.y, kotak:k });
   if (!ringkas) daftar.push({ y:p.y, p:true }); daftar.sort((a, b) => a.y - b.y);
   for (const d of daftar) {
     if (d.b) { const b = d.b, h = tinggiBenda(b); let al = 1;
@@ -222,13 +292,19 @@ function gambar() {
       const im = A.clothesline_front, w = 330, h = w * im.height / im.width; g.save(); g.globalAlpha = tutup ? .55 : 1; g.translate(jb.x, jb.y - 232); g.rotate(mir); g.drawImage(im, -w / 2, 0, w, h); g.restore(); }
     else if (d.t) { const t = d.t, s = skala(t.y), w = TINGGI * s * A[t.img].width / A[t.img].height; let lom = 0;
       if (!t.ketemu) { const k = tempatId(t.tempat).klip; g.save(); g.beginPath(); g.rect(k[0], k[1], k[2] - k[0], k[3] - k[1]); g.clip(); gbrKaki(t.img, t.x, t.y, w); g.restore(); }
-      else { const k = S.t - t.anim; lom = k < .9 ? Math.abs(Math.sin(k * 7)) * 26 * s * (1 - k / .9) : 0; bayang(t.x, t.y, 30 * s); gbrKaki(t.img, t.x, t.y, w, 1, t.tx < t.x - 4 ? -1 : 1, 0, 0, lom, 0, 1 + Math.sin(S.t * 2.2 + t.tx) * .012); } }
+      else { const k = S.t - t.anim, pesta = S.fase === 'pesta'; lom = k < .9 ? Math.abs(Math.sin(k * 7)) * 26 * s * (1 - k / .9) : pesta ? Math.abs(Math.sin(S.t * 6 + t.tx)) * 22 * s : (t.laju > 30 ? Math.abs(Math.sin((t.langkah || 0) / 13)) * 7 * s : 0);
+        bayang(t.x, t.y, 30 * s); gbrKaki(t.img, t.x, t.y, w, 1, t.hadap, 0, 0, lom, t.laju > 30 && !pesta ? Math.sin((t.langkah || 0) / 13) * .05 : 0, 1 + Math.sin(S.t * 2.2 + t.tx) * .012);
+        if (k < 1.7 && t.seru) gelembung(t.x, t.y - TINGGI * s - 14, t.seru); } }
+    else if (d.kotak) { const k = d.kotak, gy = S.t - k.goyang, mir = gy < .5 ? Math.sin(gy * 40) * .05 * (1 - gy / .5) : 0, den = k.selesai ? 0 : Math.abs(Math.sin(S.t * 2.6 + k.x)) * 4; bayang(k.x, k.y - 2, 34);
+      if (!k.selesai) { g.save(); g.globalAlpha = .35 + Math.abs(Math.sin(S.t * 2.6 + k.x)) * .3; g.fillStyle = '#ffe38a'; g.beginPath(); g.ellipse(k.x, k.y - 6, 52, 18, 0, 0, 7); g.fill(); g.restore(); }
+      gbrKaki(k.selesai ? 'clue_box_open' : 'clue_box_closed', k.x, k.y, 74, 1, 1, 0, 0, den, mir); }
     else if (d.kucing) { const k = S.kucing, s = skala(k.y), up = Math.min(1, (S.t - k.t) / .3); bayang(k.x, k.y, 22 * s); gbrKaki('small_cat', k.x, k.y, 70 * s, up, 1, 0, 0, (1 - up) * -20); }
     else if (d.p) { bayang(p.x, p.y, 34 * sp); g.save(); g.strokeStyle = 'rgba(255,255,255,.75)'; g.lineWidth = 3; g.beginPath(); g.ellipse(p.x, p.y, 44 * sp, 15 * sp, 0, 0, 7); g.stroke(); g.restore();
       if (p.gerak) { const im = A.player_walk, fw = im.width / 6, f = Math.floor(p.jarak / 24) % 6; gbrKaki('player_walk', p.x, p.y, hp * fw / im.height, 1, p.hadap, f * fw, fw, Math.abs(Math.sin(p.jarak / 24 * Math.PI)) * 3 * sp); }
-      else gbrKaki('01_boy_teal', p.x, p.y, hp * A['01_boy_teal'].width / A['01_boy_teal'].height, 1, p.hadap, 0, 0, 0, 0, 1 + Math.sin(S.t * 2.4) * .012); }
+      else gbrKaki('01_boy_teal', p.x, p.y, hp * A['01_boy_teal'].width / A['01_boy_teal'].height, 1, p.hadap, 0, 0, S.fase === 'pesta' ? Math.abs(Math.sin(S.t * 6)) * 24 * sp : 0, 0, 1 + Math.sin(S.t * 2.4) * .012); }
   }
   for (const [kx, ky, kb] of KANOPI) { g.save(); g.translate(kx, ky); g.rotate(Math.sin(S.t * .9 + kx) * .008); g.scale(kb, 1); g.globalAlpha = !ringkas && p.y < 520 && Math.abs(p.x - kx) < 330 ? .6 : 1; g.drawImage(A.tree_canopy, -360, -190, 700, 700 * A.tree_canopy.height / A.tree_canopy.width); g.restore(); }
+  if (!ringkas) gbrEfek();
   const lab = $('label');
   if (ringkas) { // teman digambar besar di ruang layar supaya terbaca di HP, tepat di atas tempatnya
     g.setTransform(1, 0, 0, 1, 0, 0);
@@ -237,21 +313,24 @@ function gambar() {
       g.save(); g.strokeStyle = 'rgba(255,236,150,.95)'; g.lineWidth = 6; g.beginPath(); g.ellipse(x, H * .25 + c[1] * .5, 40, 14, 0, 0, 7); g.stroke(); g.restore();
       bayang(x, y, 50); gbrKaki(t.img, x, y, w, 1, 1, 0, 0, Math.abs(Math.sin(S.t * 3 + c[0])) * 8); naik = x - xl < 330 ? (naik ? 0 : 72) : 0; xl = x; papanNama(x, y - tg - 8 - naik, t.nama + ' · ' + tempatId(t.tempat).nama); }
     lab.hidden = true; $('periksa').classList.remove('siap'); return; }
-  if (S.dekat && S.main && !S.jeda) { const b = bendaId(S.dekat.benda), k = (Math.sin(S.t * 6) + 1) / 2;
-    g.save(); g.translate(b.x, b.y - tinggiBenda(b) * .55); g.fillStyle = `rgba(255,236,150,${.55 + k * .4})`; for (let i = 0; i < 4; i++) { g.rotate(Math.PI / 2); g.beginPath(); g.moveTo(0, -4); g.quadraticCurveTo(3, -3, 20 + k * 8, 0); g.quadraticCurveTo(3, 3, 0, 4); g.fill(); } g.restore();
-    lab.hidden = false; lab.textContent = 'Periksa ' + S.dekat.nama; lab.style.left = Math.max(8, Math.min(92, (b.x - S.cam) / VW * 100)) + '%'; lab.style.top = Math.max(12, (b.y - tinggiBenda(b)) / H * 100 - 1) + '%'; $('periksa').classList.add('siap'); }
+  if (S.dekat && S.main && !S.jeda && S.fase === 'cari' && S.intro <= 0 && !S.soal) { const d = S.dekat, kt = !!d.q, b = kt ? { x:d.x, y:d.y } : bendaId(d.benda), tg = kt ? 70 : tinggiBenda(b), k = (Math.sin(S.t * 6) + 1) / 2;
+    g.save(); g.translate(b.x, b.y - tg * .55); g.fillStyle = `rgba(255,236,150,${.55 + k * .4})`; for (let i = 0; i < 4; i++) { g.rotate(Math.PI / 2); g.beginPath(); g.moveTo(0, -4); g.quadraticCurveTo(3, -3, 20 + k * 8, 0); g.quadraticCurveTo(3, 3, 0, 4); g.fill(); } g.restore();
+    lab.hidden = false; lab.textContent = kt ? (d.selesai ? 'Baca lagi soalnya' : 'Buka kotak petunjuk') : 'Periksa ' + d.nama; lab.style.left = Math.max(10, Math.min(90, (b.x - S.cx) * S.z / VW * 100)) + '%'; lab.style.top = Math.max(14, ((b.y - tg - S.cy) * S.z) / H * 100 - 1) + '%'; $('periksa').classList.add('siap'); }
   else { lab.hidden = true; $('periksa').classList.remove('siap'); }
   if (S.tanda && S.t - S.tanda.t < 6 && S.teman.some(t => t.tempat === S.tanda.tp.id && !t.ketemu)) { const c = S.tanda.tp.cek, k = (S.t * 1.6) % 1; g.save(); g.strokeStyle = `rgba(255,220,90,${1 - k})`; g.lineWidth = 5; g.beginPath(); g.ellipse(c[0], c[1], 30 + k * 50, (30 + k * 50) * .34, 0, 0, 7); g.stroke(); g.restore(); }
   if (window.__debug) { g.save(); g.lineWidth = 2; g.strokeStyle = 'red'; for (const b of BENDA) for (const c of b.col) g.strokeRect(c[0], c[1], c[2] - c[0], c[3] - c[1]); g.strokeStyle = 'lime'; for (const t of TEMPAT) g.strokeRect(t.klip[0], t.klip[1], t.klip[2] - t.klip[0], t.klip[3] - t.klip[1]); g.strokeStyle = 'blue'; for (const t of TEMPAT) { g.beginPath(); g.arc(t.cek[0], t.cek[1], 8, 0, 7); g.stroke(); } g.restore(); }
   g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(A.foreground_foliage, 0, 0, VW, H);
+  // cahaya sore: tepi layar sedikit lebih hangat dan gelap
+  if (!S.vig) { S.vig = g.createRadialGradient(VW / 2, H * .5, H * .35, VW / 2, H * .5, H * .95); S.vig.addColorStop(0, 'rgba(255,190,90,0)'); S.vig.addColorStop(1, 'rgba(120,60,10,.26)'); } g.fillStyle = S.vig; g.fillRect(0, 0, VW, H);
 }
-function putar(ts) { requestAnimationFrame(putar); if (!S.siap) return; const dt = last ? Math.min(.05, (ts - last) / 1000) : 0; last = ts; if (S.main && !S.jeda) langkah(dt); gambar(); }
+function putar(ts) { requestAnimationFrame(putar); if (!S.siap) return; const dt = last ? Math.min(.05, (ts - last) / 1000) : 0; last = ts; if (S.main && !S.jeda && !S.soal) langkah(dt); gambar(); }
 
 /* ---------- mulai ---------- */
 async function awal() { const gagal = await muat(); if (gagal) { $('muatTeks').textContent = gagal + ' gambar gagal dimuat. Periksa koneksi, lalu coba lagi.'; $('bUlangMuat').hidden = false; return; }
-  $('muatTeks').textContent = 'Pilih cara main:'; $('menu').hidden = false; rondeBaru(1); S.siap = true; fase('cari'); $('petunjuk').hidden = true; }
+  $('muatTeks').textContent = 'Pilih cara main:'; $('menu').hidden = false; $('paketInfo').textContent = S.paket.judul + ' · ' + S.paket.soal.filter(soalValid).length + ' soal'; rondeBaru(1); S.intro = 0; S.z = ZD; kamera(1, true); S.siap = true; fase('cari'); $('petunjuk').hidden = true; }
 $('bUlangMuat').onclick = awal;
 window.__paksa = (id, i = 0) => { const tp = tempatId(id), t = S.teman[i]; if (S.teman.some(o => o !== t && o.tempat === id)) return; t.tempat = id; t.x = tp.umpet[0]; t.y = tp.umpet[1]; t.ketemu = false; };
+window.__KOTAK = KOTAK_POS; window.__jawab = jawab; window.__tutupSoal = tutupSoal;
 window.__nabrak = nabrak; window.__langkah = langkah; window.__gambar = gambar; window.__TEMPAT = TEMPAT;
 awal(); requestAnimationFrame(putar);
 })();
