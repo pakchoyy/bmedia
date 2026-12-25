@@ -223,6 +223,20 @@ export const GAMES: GameInfo[] = [
     caraMain: ["Gerakkan anak dengan tuas, dekati tempat sembunyi, lalu tekan Periksa.", "Ingat Tempatnya: amati dulu posisi teman, lalu cari satu per satu.", "Misi Belajar: jawab soal di kotak petunjuk. Guru bisa membuat soalnya lewat Paket Guru di dalam game."],
     cara: ["sendiri", "ifp"],
   },
+  {
+    slug: "lompat-tali",
+    title: "Lompat Tali Kampung",
+    src: "/games/lompat-tali/index.html",
+    tagline: "Lompat tali karet bersama teman di halaman kampung. Atur waktu lompatanmu, lalu berhitung lewat misi kelipatan dan kelompok.",
+    preview: "/games/lompat-tali/cover.jpg",
+    modes: ["Main Bebas", "Misi Berhitung", "Santai & Tantangan"],
+    portraitOk: true,
+    noSet: true,
+    mapel: "Matematika · PJOK",
+    fase: "SD",
+    caraMain: ["Ketuk layar sebelum tali sampai di kaki; lingkaran hijau menandai waktu yang pas.", "Pilih Misi berhitung untuk latihan menghitung, kelipatan 2, 3, 5, dan kelompok.", "Kumpulkan koin untuk membuka karakter dan warna tali."],
+    cara: ["sendiri", "ifp"],
+  },
 ];
 
 /** Game yang tampil sebagai kartu (tanpa varian/mode) */
