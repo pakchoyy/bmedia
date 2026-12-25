@@ -1,0 +1,53 @@
+import hashlib,json,glob,sys,os
+from PIL import Image
+import numpy as np
+U='/root/.claude/uploads/22dead1a-18f8-5707-af5f-e764d21b4c18/'
+man={a['sha256']:a['path'] for a in json.load(open(glob.glob(U+'*asset_manifest.json')[0]))['assets']}
+OUT='out/'
+info={}
+def simpan(im,name,maxside,q=86):
+    a=np.array(im)[:,:,3]; ys,xs=np.where(a>24)
+    im=im.crop((xs.min(),ys.min(),xs.max()+1,ys.max()+1))
+    s=min(1,maxside/max(im.size)); im=im.resize((round(im.width*s),round(im.height*s)),Image.LANCZOS)
+    im.save(OUT+name+'.webp',quality=q,method=6); info[name]=im.size
+sizes={'house_left':760,'house_right':760,'tree_trunk':900,'tree_canopy':1000,'clothesline_back':700,'clothesline_front':600,'well_closed':420,'bench':360,'bamboo_fence':420,'plant_pot_flowering':220,'banana_cluster':560,'hiding_crate_closed':300,'hiding_crate_open':300,'clue_box_closed':240,'clue_box_open':240,'clue_note':200,'footprints':300,'small_cat':200}
+for f in glob.glob(U+'*-image.png'):
+    h=hashlib.sha256(open(f,'rb').read()).hexdigest(); p=man.get(h)
+    im=Image.open(f)
+    if not p:
+        if im.size[0]>1900: sheet=f
+        continue
+    n=os.path.basename(p)[:-4]
+    if p.startswith('reference'): continue
+    if n=='village_ground': im.convert('RGB').save(OUT+n+'.webp',quality=82,method=6); info[n]=im.size; continue
+    im=im.convert('RGBA'); arr=np.array(im)
+    if n in('clothesline_back','tree_canopy','bench','bamboo_fence','footprints','clothesline_front'):
+        a=arr[:,:,3].astype(float)
+        lo,hi=(150,235)
+        a2=np.clip((a-lo)/(hi-lo),0,1)*255
+        print(n,'parsial sblm %.1f%% ssdh %.1f%%'%(((a>0)&(a<250)).mean()*100,((a2>0)&(a2<250)).mean()*100),'penuh %.1f%%'%((a2>=250).mean()*100))
+        arr[:,:,3]=a2.astype('uint8'); im=Image.fromarray(arr)
+    if p.startswith('characters'): simpan(im,n,420)
+    elif p.startswith('environment'): 
+        im.save(OUT+n+'.webp',quality=84,method=6); info[n]=im.size
+    else: simpan(im,n,sizes[n])
+# sheet
+im=Image.open(sheet).convert('RGBA'); a=np.array(im)[:,:,3]
+print('sheet',im.size,'a0 %.0f%%'%((a==0).mean()*100))
+cols=(a>40).sum(0); runs=[];s=None
+for x,c in enumerate(cols):
+    if c>3 and s is None:s=x
+    if c<=3 and s is not None:
+        if x-s>40:runs.append((s,x))
+        s=None
+if s is not None:runs.append((s,len(cols)))
+print('frame',runs)
+H=0;fr=[]
+for s,e in runs:
+    c=im.crop((s,0,e,im.height)); ys=np.where((np.array(c)[:,:,3]>40).any(1))[0]; fr.append((c,ys.min(),ys.max(),e-s)); print(e-s,ys.min(),ys.max())
+W=max(f[3] for f in fr)+8; top=min(f[1] for f in fr); bot=max(f[2] for f in fr); ch=bot-top+1
+sh=Image.new('RGBA',(W*len(fr),ch))
+for i,(c,y0,y1,w) in enumerate(fr):
+    c=c.crop((0,top,w,bot+1)); sh.paste(c,(i*W+(W-w)//2,0))
+k=380/ch; sh=sh.resize((round(sh.width*k),380),Image.LANCZOS); sh.save(OUT+'player_walk.webp',quality=88,method=6); info['player_walk']=sh.size+(len(fr),)
+json.dump(info,open('out/_info.json','w'),indent=0); print(info)
