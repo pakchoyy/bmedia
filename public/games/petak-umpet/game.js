@@ -1,4 +1,4 @@
-/* Petak Umpet Kampung Ceria — adegan uji mode Santai (prototipe). Dunia 1672x941, titik pijak di kaki. */
+/* Petak Umpet Kampung Ceria — mode Santai, 3 teman (prototipe: animasi jalan baru satu arah). Dunia 1672x941, titik pijak di kaki. */
 (() => {
 'use strict';
 const W = 1672, H = 941, ATAS = 458, BAWAH = 926;
@@ -46,7 +46,7 @@ const TEMPAT = [
   { id:'pagar', nama:'pagar bambu', benda:'pagar2', cek:[905,502], umpet:[905,464], klip:[805,318,1005,468], arah:'dekat pagar bambu' },
   { id:'bangku', nama:'bangku', benda:'bangku', cek:[590,582], umpet:[590,541], klip:[520,418,660,545], arah:'dekat bangku teras' },
 ];
-const KUMPUL = [836, 900];
+const KUMPUL = [1000, 660];
 const skala = y => 0.60 + 0.40 * (y - ATAS) / (BAWAH - ATAS);
 const TINGGI = 215; // tinggi anak di skala 1
 
@@ -58,16 +58,16 @@ const S = { main:false, jeda:true, benih:0, acak:null, p:{x:836,y:820,hadap:1,ja
   dekat:null, bantuan:0, cekKosong:0, mulai:0, t:0, goyang:{}, bisu:false, vx:0, vy:0 };
 const TEMAN_IMG = ['04_girl_pigtails_pink','03_boy_brick_red','02_girl_hijab_lavender','05_boy_curly_blue','06_girl_hijab_navy','07_boy_buzzcut_mustard','08_girl_bob_plum'];
 const TEMAN_NAMA = ['Rani','Bimo','Sari','Dodi','Aisyah','Tegar','Lala'];
-const JUMLAH = 1;
+const JUMLAH = 3;
 
 function rondeBaru(benih) {
   S.benih = benih || (Date.now() % 1000000); S.acak = mulberry(S.benih);
   const urut = TEMPAT.map((_, i) => i); for (let i = urut.length - 1; i > 0; i--) { const j = Math.floor(S.acak() * (i + 1)); [urut[i], urut[j]] = [urut[j], urut[i]]; }
   const siapa = Math.floor(S.acak() * TEMAN_IMG.length);
   S.teman = []; for (let k = 0; k < JUMLAH; k++) { const tp = TEMPAT[urut[k]], i = (siapa + k) % TEMAN_IMG.length;
-    S.teman.push({ img:TEMAN_IMG[i], nama:TEMAN_NAMA[i], tempat:tp.id, x:tp.umpet[0], y:tp.umpet[1], ketemu:false, anim:0, tx:0, ty:0 }); }
+    S.teman.push({ img:TEMAN_IMG[i], nama:TEMAN_NAMA[i], tempat:tp.id, x:tp.umpet[0], y:tp.umpet[1], ketemu:false, anim:0, tx:0, ty:0, bantu:0 }); }
   Object.assign(S.p, { x:836, y:820, hadap:1, jarak:0, gerak:false });
-  S.kosong = {}; S.kucing = null; S.bantuan = 0; S.cekKosong = 0; S.goyang = {}; S.mulai = performance.now(); S.jedaTotal = 0;
+  S.tGeli = 0; S.kosong = {}; S.kucing = null; S.bantuan = 0; S.cekKosong = 0; S.goyang = {}; S.mulai = performance.now(); S.jedaTotal = 0;
   BENDA.find(b => b.id === 'peti').img = 'hiding_crate_closed';
   $('misi').textContent = 'Temukan ' + JUMLAH + ' teman'; perbaruiHitung(); pesan('Teman sudah bersembunyi. Yuk cari!', 3200);
   $('lMenang').hidden = true; window.__pu = S;
@@ -112,16 +112,19 @@ function tempatDekat() { let best = null, bd = 78; for (const t of TEMPAT) { con
 function periksa() { if (!S.main || S.jeda) return; const tp = S.dekat; if (!tp) { bunyi(180, .08, 'triangle', .06); pesan('Dekati dulu tempat yang mau diperiksa.', 1800); return; }
   S.goyang[tp.benda] = S.t; const tm = S.teman.find(t => t.tempat === tp.id && !t.ketemu);
   if (tm) { tm.ketemu = true; tm.anim = S.t; tm.sx = tm.x; tm.sy = tm.y; tm.tx = tp.cek[0] + 46; tm.ty = tp.cek[1] + 6; bunyi(660, .12, 'sine', .14); setTimeout(() => bunyi(880, .18, 'sine', .14), 110); setTimeout(() => bunyi(1175, .25, 'sine', .12), 230);
-    pesan('Ketemu! ' + tm.nama + ' sembunyi di ' + tp.nama + '.', 2600); perbaruiHitung();
-    const i = S.teman.filter(t => t.ketemu).length; setTimeout(() => { tm.jalan = S.t; tm.sx = tm.tx; tm.sy = tm.ty; tm.tx = KUMPUL[0] - 60 + i * 70; tm.ty = KUMPUL[1]; }, 1500);
+    const sisa = S.teman.filter(t => !t.ketemu).length; pesan('Ketemu! ' + tm.nama + ' sembunyi di ' + tp.nama + '.' + (sisa ? ' Tinggal ' + sisa + ' teman lagi.' : ''), 2800); perbaruiHitung();
+    const i = S.teman.filter(t => t.ketemu).length; setTimeout(() => { tm.jalan = S.t; tm.sx = tm.tx; tm.sy = tm.ty; tm.tx = KUMPUL[0] - 150 + i * 75; tm.ty = KUMPUL[1]; }, 1500);
     if (S.teman.every(t => t.ketemu)) setTimeout(menang, 2900); return; }
   S.cekKosong++; bunyi(300, .14, 'triangle', .08, 180);
   if (tp.id === 'peti' && !S.kucing) { BENDA.find(b => b.id === 'peti').img = 'hiding_crate_open'; S.kucing = { x:tp.cek[0] - 70, y:tp.cek[1] + 4, t:S.t }; bunyi(900, .25, 'sawtooth', .05, 500); pesan('Eh, isinya kucing! Bukan di sini.', 2400); }
   else pesan(['Kosong. Cuma angin lewat.','Tidak ada siapa-siapa di sini.','Hmm, bukan di sini.'][S.cekKosong % 3], 2000); }
 
-$('bBantu').onclick = () => { if (!S.main || S.jeda) return; const tm = S.teman.find(t => !t.ketemu); if (!tm) return; const tp = TEMPAT.find(t => t.id === tm.tempat); S.bantuan++;
-  if (S.bantuan === 1) pesan('Petunjuk: perhatikan ujung baju yang sedikit terlihat.', 3600);
-  else if (S.bantuan === 2) pesan('Petunjuk: cari di sisi ' + (tp.cek[0] < 560 ? 'kiri' : tp.cek[0] > 1100 ? 'kanan' : 'tengah') + ' halaman.', 3600);
+$('bBantu').onclick = () => { if (!S.main || S.jeda) return; const sisa = S.teman.filter(t => !t.ketemu); if (!sisa.length) return;
+  // bantu teman yang paling dekat dulu; tiap teman punya tahap petunjuknya sendiri
+  const jarak = t => { const c = TEMPAT.find(x => x.id === t.tempat).cek; return Math.hypot(S.p.x - c[0], S.p.y - c[1]); };
+  const tm = sisa.sort((a, b) => b.bantu - a.bantu || jarak(a) - jarak(b))[0], tp = TEMPAT.find(t => t.id === tm.tempat); tm.bantu++; S.bantuan++;
+  if (tm.bantu === 1) pesan('Petunjuk: perhatikan ujung baju atau sepatu yang sedikit terlihat.', 3600);
+  else if (tm.bantu === 2) pesan('Petunjuk: ada yang sembunyi di sisi ' + (tp.cek[0] < 560 ? 'kiri' : tp.cek[0] > 1100 ? 'kanan' : 'tengah') + ' halaman.', 3600);
   else { pesan('Petunjuk: cari ' + tp.arah + '.', 4200); S.tanda = { tp, t:S.t }; } bunyi(520, .1); };
 $('bSuara').onclick = () => { S.bisu = !S.bisu; $('gel').style.display = S.bisu ? 'none' : ''; $('bSuara').style.opacity = S.bisu ? .55 : 1; if (!S.bisu) bunyi(520, .1); };
 function jeda(v) { if (!S.main) return; if (v && !S.jeda) S.tJeda = performance.now(); if (!v && S.jeda && S.tJeda) S.jedaTotal += performance.now() - S.tJeda; S.jeda = v; lepasSemua(); $('lJeda').hidden = !v; $('benih').textContent = 'Kode ronde: ' + S.benih; last = 0; }
@@ -142,6 +145,9 @@ function langkah(dt) {
   if (p.gerak) { const sx = dx * v * dt, sy = dy * v * .72 * dt; if (!nabrak(p.x + sx, p.y)) p.x += sx; if (!nabrak(p.x, p.y + sy)) p.y += sy; if (Math.abs(dx) > .1) p.hadap = dx > 0 ? 1 : -1; p.jarak += Math.hypot(sx, sy) / skala(p.y);
     if (S.t - tLangkah > .3) { tLangkah = S.t; bunyi(110 + Math.random() * 30, .05, 'triangle', .035); } }
   S.dekat = tempatDekat();
+  // tanda lingkungan: sesekali tempat sembunyi bergoyang pelan dan terdengar cekikikan
+  if (S.t - S.tGeli > 6.5) { S.tGeli = S.t; const sisa = S.teman.filter(t => !t.ketemu); if (sisa.length) { const tm = sisa[Math.floor(Math.random() * sisa.length)], tp = TEMPAT.find(x => x.id === tm.tempat);
+    if (Math.hypot(p.x - tp.cek[0], p.y - tp.cek[1]) < 420) { S.goyang[tp.benda] = S.t; bunyi(950, .07, 'sine', .04); setTimeout(() => bunyi(1100, .07, 'sine', .04), 90); setTimeout(() => bunyi(1000, .09, 'sine', .04), 180); } } }
   for (const t of S.teman) { if (!t.ketemu) continue; const awal = t.jalan || t.anim, lama = t.jalan ? 1.4 : .45, k = Math.min(1, (S.t - awal) / lama), e = k * k * (3 - 2 * k); t.x = t.sx + (t.tx - t.sx) * e; t.y = t.sy + (t.ty - t.sy) * e; }
 }
 
@@ -187,7 +193,7 @@ function gambar() {
     g.save(); g.translate(b.x, b.y - tinggiBenda(b) * .55); g.fillStyle = `rgba(255,236,150,${.55 + k * .4})`; for (let i = 0; i < 4; i++) { g.rotate(Math.PI / 2); g.beginPath(); g.moveTo(0, -4); g.quadraticCurveTo(3, -3, 20 + k * 8, 0); g.quadraticCurveTo(3, 3, 0, 4); g.fill(); } g.restore();
     lab.hidden = false; lab.textContent = 'Periksa ' + S.dekat.nama; lab.style.left = (b.x / W * 100) + '%'; lab.style.top = Math.max(12, (b.y - tinggiBenda(b)) / H * 100 - 1) + '%'; $('periksa').classList.add('siap'); }
   else { lab.hidden = true; $('periksa').classList.remove('siap'); }
-  if (S.tanda && S.t - S.tanda.t < 6) { const c = S.tanda.tp.cek, k = (S.t * 1.6) % 1; g.save(); g.strokeStyle = `rgba(255,220,90,${1 - k})`; g.lineWidth = 5; g.beginPath(); g.ellipse(c[0], c[1], 30 + k * 50, (30 + k * 50) * .34, 0, 0, 7); g.stroke(); g.restore(); }
+  if (S.tanda && S.t - S.tanda.t < 6 && S.teman.some(t => t.tempat === S.tanda.tp.id && !t.ketemu)) { const c = S.tanda.tp.cek, k = (S.t * 1.6) % 1; g.save(); g.strokeStyle = `rgba(255,220,90,${1 - k})`; g.lineWidth = 5; g.beginPath(); g.ellipse(c[0], c[1], 30 + k * 50, (30 + k * 50) * .34, 0, 0, 7); g.stroke(); g.restore(); }
   if (window.__debug) { g.strokeStyle='lime'; for (const t of TEMPAT) g.strokeRect(t.klip[0],t.klip[1],t.klip[2]-t.klip[0],t.klip[3]-t.klip[1]); g.save(); g.strokeStyle = 'red'; g.lineWidth = 2; for (const b of BENDA) for (const c of b.col) g.strokeRect(c[0], c[1], c[2] - c[0], c[3] - c[1]); g.strokeStyle = 'blue'; for (const t of TEMPAT) { g.beginPath(); g.arc(t.cek[0], t.cek[1], 8, 0, 7); g.stroke(); } g.strokeRect(40, ATAS, W - 80, BAWAH - ATAS); g.restore(); }
 }
 function putar(ts) { requestAnimationFrame(putar); if (!S.main) return; const dt = last ? Math.min(.05, (ts - last) / 1000) : 0; last = ts; if (!S.jeda) langkah(dt); gambar(); }
@@ -197,7 +203,7 @@ async function awal() { const gagal = await muat(); if (gagal) { $('muatTeks').t
   $('muatTeks').textContent = 'Gerak dengan tuas kiri. Dekati tempat sembunyi, lalu tekan Periksa.'; $('bMulai').hidden = false; S.main = true; S.jeda = true; rondeBaru(+new URLSearchParams(location.search).get('benih') || 0); gambar(); }
 $('bUlangMuat').onclick = awal;
 $('bMulai').onclick = () => { $('lMuat').hidden = true; S.jeda = false; S.mulai = performance.now(); last = 0; bunyi(520, .1); };
-window.__paksa = id => { const tp = TEMPAT.find(t => t.id === id), t = S.teman[0]; t.tempat = id; t.x = tp.umpet[0]; t.y = tp.umpet[1]; t.ketemu = false; };
+window.__paksa = id => { const tp = TEMPAT.find(t => t.id === id), t = S.teman[0]; if (S.teman.some(o => o !== t && o.tempat === id)) return; t.tempat = id; t.x = tp.umpet[0]; t.y = tp.umpet[1]; t.ketemu = false; };
 window.__nabrak = nabrak; window.__langkah = langkah; window.__gambar = gambar; window.__TEMPAT = TEMPAT;
 awal(); requestAnimationFrame(putar);
 })();
