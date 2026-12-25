@@ -46,7 +46,8 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 #sPilihan button:disabled{cursor:default}
 #sUmpan{margin-top:.7em;padding:.6em .8em;border-radius:12px;background:#fff1c7;line-height:1.45;font-size:.92em}
 #sUmpan[hidden]{display:none}
-#bSoalLanjut{display:block;margin:.8em auto 0}
+#bSoalLanjut{margin:.8em .2em 0}
+#bPenguat{margin:.8em .2em 0}
 #bSoalLanjut[hidden]{display:none}
 #lMenang{background:#1e2a1630;align-items:end;padding-bottom:5%}
 .panel{padding:1em 1.3em;max-width:min(520px,92%);max-height:96%;overflow-y:auto;text-align:center;font-size:clamp(13px,2vw,20px)}
@@ -75,7 +76,38 @@ body.amati #hitung{display:none}
 body.pesta #joy,body.pesta #periksa,body.pesta #petunjuk,body.pesta #label{display:none}
 #putar{position:fixed;inset:0;z-index:50;background:#2f3a22f2;color:#fff6df;display:none;place-items:center;text-align:center;padding:8%}
 #putar svg{width:72px;height:72px}
-@media (orientation:portrait){body:not(.paksa) #putar{display:grid}}
+@media (orientation:portrait){body:not(.paksa):not(.guru) #putar{display:grid}}
+#kop{display:flex;gap:.8em;align-items:center;justify-content:center;margin-bottom:.5em}#kop h2,#kop p{margin:0;text-align:left}
+#anak{display:flex;gap:1px;height:clamp(40px,13vh,84px)}
+#lMuat .panel{touch-action:pan-y;font-size:min(clamp(12px,2vw,20px),3.7vh)}
+#anak img{height:100%;animation:lompat 1.6s ease-in-out infinite}
+#anak img:nth-child(2n){animation-delay:.25s}#anak img:nth-child(3n){animation-delay:.5s}
+@keyframes lompat{0%,100%{transform:translateY(0)}50%{transform:translateY(-12%)}}
+@media (prefers-reduced-motion:reduce){#anak img{animation:none}}
+#bintang{font-weight:800;font-size:clamp(13px,1.9vw,22px);color:#7a4a12;padding:0 .3em 0 .1em;white-space:nowrap}
+#lGuru{position:fixed;inset:0;z-index:40;background:#f6ecd2;overflow-y:auto;touch-action:pan-y;-webkit-user-select:text;user-select:text;font-size:16px;color:#3b2a14}
+#lGuru[hidden]{display:none}
+.g-isi{max-width:720px;margin:0 auto;padding:14px 14px 60px}
+.g-kepala{display:flex;gap:12px;align-items:center;margin-bottom:8px}.g-kepala h2{margin:0;font-size:1.25em}
+.g-isi h3{margin:18px 0 6px;font-size:1.05em}
+.g-ket{font-size:.86em;line-height:1.45;opacity:.85;margin:.3em 0}
+.g-baris{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}.g-baris.tengah{justify-content:center;margin:0}
+.g-paket,.g-soal{background:#fffdf5;border:2px solid #d9c690;border-radius:14px;padding:10px 12px;margin:8px 0;display:flex;flex-direction:column;gap:2px}
+.g-paket.pakai{border-color:#2f8f86}.g-soal.kurang{border-color:#b5533c}
+.g-label{display:block;margin:10px 0;position:relative}.g-label>span{display:block;font-weight:700;font-size:.9em;margin-bottom:4px}
+.g-input{width:100%;min-height:44px;padding:9px 11px;border:2px solid #b9a26a;border-radius:10px;background:#fff;font:inherit;font-size:16px;color:inherit}
+textarea.g-input{resize:vertical;line-height:1.4}
+.g-hit{position:absolute;right:4px;top:0;font-size:.74em;opacity:.7}
+.g-dua{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.g-pilihan{display:flex;gap:8px;align-items:center;margin:6px 0}.g-pilihan .g-input{flex:1;min-width:0}
+.g-tanda{display:flex;flex-direction:column;align-items:center;font-size:.72em;font-weight:700;min-width:44px}.g-radio{width:26px;height:26px}
+.g-info{background:#dff1ea;border:2px solid #2f8f86;border-radius:12px;padding:8px 12px;margin:8px 0;font-size:.9em;line-height:1.45}
+.g-info.galat{background:#f6d6cf;border-color:#b5533c}.g-info[hidden]{display:none}.g-info ul{margin:.3em 0 0 1.1em;padding:0}
+.g-belum{font-size:.84em;font-weight:700;color:#b5533c}.g-belum[hidden]{display:none}
+.tmb.bahaya{border-color:#b5533c;color:#b5533c}.tmb.kecil.bahaya:not(.sek){background:#b5533c;color:#fff}
+.g-dialog{position:fixed;inset:0;background:#1e2a1699;display:grid;place-items:center;padding:16px;z-index:5}
+.g-kartu{background:#fffdf5;border-radius:16px;padding:16px;max-width:420px;border:2px solid #2f6f6a}
+.g-pratinjau{padding:14px;font-size:17px}.g-pratinjau #sTopik,.g-pratinjau #sTanya{margin-right:0}
 </style>
 </head>
 <body>
@@ -95,24 +127,26 @@ body.pesta #joy,body.pesta #periksa,body.pesta #petunjuk,body.pesta #label{displ
 <div id="petunjuk" class="ui kartu" hidden></div>
 <div id="joy" class="ui"><div id="knob"></div></div>
 <button id="periksa" class="ui"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 13V5.500a1.500 1.500 0 0 1 3 0V12m0-1V4.500a1.500 1.500 0 0 1 3 0V12m0-5.500a1.500 1.500 0 0 1 3 0V15a6 6 0 0 1-6 6h-1a6 6 0 0 1-5-2.700L3.500 15a1.500 1.500 0 0 1 2.500-1.700L8 15"/></svg>Periksa</button>
-<div id="lMuat" class="layar"><div class="panel kartu"><h2>Petak Umpet Kampung Ceria</h2><p id="muatTeks">Memuat gambar…</p><button id="bUlangMuat" class="tmb sek" hidden>Coba lagi</button>
+<div id="lMuat" class="layar"><div class="panel kartu"><div id="kop"><div id="anak" aria-hidden="true"></div><div><h2>Petak Umpet Kampung Ceria</h2><p id="muatTeks">Memuat gambar…</p></div></div><button id="bUlangMuat" class="tmb sek" hidden>Coba lagi</button>
 <div id="menu" hidden>
  <div class="kol"><button id="bSantai" class="tmb">Cari teman</button>
- <p class="ket">Jelajahi kampung dan temukan 3 teman. Tanpa soal, tanpa batas waktu.</p></div>
+ <p class="ket">Jelajahi kampung, temukan 3 teman. Tanpa soal.</p></div>
  <div class="kol"><button id="bIngat" class="tmb">Ingat tempatnya</button>
- <p class="ket">Amati dulu tempat teman bersembunyi, lalu cari satu per satu.</p>
+ <p class="ket">Amati tempat mereka, lalu cari satu per satu.</p>
  <div id="preset"><button class="tmb sek kecil" data-p="mudah">Mudah</button><button class="tmb sek kecil pilih" data-p="normal">Normal</button><button class="tmb sek kecil" data-p="tantangan">Tantangan</button></div>
- <label class="ket cek"><input type="checkbox" id="cBebas"> Mengamati tanpa batas waktu</label></div>
+ <label class="ket cek"><input type="checkbox" id="cBebas"> Tanpa batas waktu</label></div>
  <div class="kol"><button id="bMisi" class="tmb">Misi belajar</button>
- <p class="ket">Buka kotak petunjuk, jawab soalnya, lalu temukan teman dari petunjuk itu.</p><p class="ket" id="paketInfo"></p></div>
+ <p class="ket">Jawab soal di kotak petunjuk untuk menemukan teman.</p><p class="ket" id="paketInfo"></p><button id="bGuru" class="tmb sek kecil">Paket guru</button></div>
 </div></div></div>
 <div id="lSoal" class="layar terang" hidden><div class="panel kartu soal"><button id="bTutupSoal" class="bulat" aria-label="Tutup"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
-<div id="sTopik"></div><div id="sTanya"></div><div id="sPilihan"></div><div id="sUmpan" hidden></div><button id="bSoalLanjut" class="tmb" hidden></button></div></div>
+<div id="sTopik"></div><div id="sTanya"></div><div id="sPilihan"></div><div id="sUmpan" hidden></div><div class="g-baris tengah"><button id="bPenguat" class="tmb sek" hidden>Coba soal penguat</button><button id="bSoalLanjut" class="tmb" hidden></button></div></div></div>
 <div id="lJeda" class="layar" hidden><div class="panel kartu"><h2>Jeda</h2><p id="benih"></p><button id="bLanjut" class="tmb">Lanjut</button><button id="bBaru" class="tmb sek">Ronde baru</button><button id="bMode1" class="tmb sek">Ganti mode</button></div></div>
 <div id="lMenang" class="layar" hidden><div class="panel kartu"><h2>Ketemu semua!</h2><p id="hasil"></p><button id="bLagi" class="tmb">Main lagi</button><button id="bMode2" class="tmb sek">Ganti mode</button></div></div>
 </div></div>
+<div id="lGuru" hidden></div>
 <div id="putar"><div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M2 9a9 9 0 0 1 3-5M22 15a9 9 0 0 1-3 5"/></svg><h2>Putar HP ke posisi mendatar</h2><p>Game ini lebih enak dimainkan melebar.</p><button id="bPaksa" class="tmb sek">Tetap main begini</button></div></div>
 <script src="paket-contoh.js"></script>
+<script src="paket.js"></script>
 <script src="game.js"></script>
 </body>
 </html>
