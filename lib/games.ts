@@ -195,6 +195,20 @@ export const GAMES: GameInfo[] = [
     caraMain: ["Kata atau soal hitungan jatuh dari awan.", "Ketik kata atau hasilnya sebelum menyentuh sawah.", "Jaga nyawa tetap ada; hujan makin cepat."],
     cara: ["sendiri"],
   },
+  {
+    slug: "petak-umpet",
+    title: "Petak Umpet",
+    src: "/games/petak-umpet/index.html",
+    tagline: "Jelajahi kampung dan temukan teman yang bersembunyi. Main santai, adu ingatan, atau misi belajar dengan soal buatan guru.",
+    preview: "/games/petak-umpet/cover.jpg",
+    modes: ["Cari Teman", "Ingat Tempatnya", "Misi Belajar", "Paket Guru"],
+    portraitOk: true,
+    noSet: true,
+    mapel: "Semua mapel",
+    fase: "SD",
+    caraMain: ["Gerakkan anak dengan tuas, dekati tempat sembunyi, lalu tekan Periksa.", "Ingat Tempatnya: amati dulu posisi teman, lalu cari satu per satu.", "Misi Belajar: jawab soal di kotak petunjuk. Guru bisa membuat soalnya lewat Paket Guru di dalam game."],
+    cara: ["sendiri", "ifp"],
+  },
 ];
 
 /** Game yang tampil sebagai kartu (tanpa varian/mode) */

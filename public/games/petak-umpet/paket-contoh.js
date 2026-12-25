@@ -1,0 +1,21 @@
+/* Paket soal contoh bawaan (format versi 1). Kunci memakai ID pilihan, bukan urutan tampil. */
+window.PAKET_CONTOH = { id:'contoh-kampung', versi:1, judul:'Paket contoh: di kampung', kelas:'3-4', mapel:'Campuran', bahasa:'id', soal:[
+ { id:'s1', topik:'Perkalian', tanya:'Ibu menjemur 4 baris kain. Tiap baris berisi 6 kain. Berapa jumlah semua kain?',
+   pilihan:[{id:'a',teks:'24'},{id:'b',teks:'10'},{id:'c',teks:'20'},{id:'d',teks:'46'}], benar:'a',
+   hint:'4 baris berisi 6 artinya 6 + 6 + 6 + 6.', bahas:'4 × 6 = 24. Jadi ada 24 kain di jemuran.' },
+ { id:'s2', topik:'Pecahan', tanya:'Sebuah kue dipotong menjadi 8 bagian sama besar. Rani makan 2 potong. Berapa bagian kue yang dimakan Rani?',
+   pilihan:[{id:'a',teks:'2/8'},{id:'b',teks:'2/6'},{id:'c',teks:'8/2'},{id:'d',teks:'1/8'}], benar:'a',
+   hint:'Angka bawah adalah jumlah semua potongan. Angka atas adalah potongan yang dimakan.', bahas:'Rani makan 2 dari 8 potong, ditulis 2/8. Nilainya sama dengan 1/4.' },
+ { id:'s3', topik:'Bagian tumbuhan', tanya:'Bagian tumbuhan yang menyerap air dari dalam tanah adalah…',
+   pilihan:[{id:'a',teks:'Daun'},{id:'b',teks:'Akar'},{id:'c',teks:'Bunga'},{id:'d',teks:'Batang'}], benar:'b',
+   hint:'Bagian ini berada di dalam tanah.', bahas:'Akar menyerap air dan zat hara dari tanah. Batang lalu menyalurkannya ke daun.' },
+ { id:'s4', topik:'Penguapan', tanya:'Kain basah di jemuran menjadi kering karena…',
+   pilihan:[{id:'a',teks:'Air pada kain membeku'},{id:'b',teks:'Air pada kain meresap ke tanah'},{id:'c',teks:'Panas matahari menguapkan air pada kain'},{id:'d',teks:'Kain menyerap udara'}], benar:'c',
+   hint:'Pikirkan apa yang terjadi pada air saat terkena panas.', bahas:'Panas matahari membuat air pada kain menguap ke udara. Angin membantu mempercepatnya.' },
+ { id:'s5', topik:'Lawan kata', tanya:'Lawan kata "tinggi" adalah…',
+   pilihan:[{id:'a',teks:'Besar'},{id:'b',teks:'Panjang'},{id:'c',teks:'Jauh'},{id:'d',teks:'Rendah'}], benar:'d',
+   hint:'Pohon kelapa tinggi, sedangkan rumput…', bahas:'Lawan kata tinggi adalah rendah. Contoh: pohon kelapa tinggi, rumput rendah.' },
+ { id:'s6', topik:'Lama waktu', tanya:'Bimo mulai bermain pukul 15.30 dan selesai pukul 16.15. Berapa lama Bimo bermain?',
+   pilihan:[{id:'a',teks:'30 menit'},{id:'b',teks:'45 menit'},{id:'c',teks:'1 jam 15 menit'},{id:'d',teks:'15 menit'}], benar:'b',
+   hint:'Hitung dulu dari 15.30 sampai 16.00, lalu tambah sisanya.', bahas:'Dari 15.30 ke 16.00 ada 30 menit. Dari 16.00 ke 16.15 ada 15 menit. Jadi 30 + 15 = 45 menit.' },
+]};
