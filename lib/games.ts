@@ -35,6 +35,24 @@ export const SET_GAMES_FILTER = (g: { noSet?: boolean }) => !g.noSet;
 
 export const GAMES: GameInfo[] = [
   {
+    slug: "bianglala-ceria",
+    title: "Bianglala Ceria",
+    src: "/games/bianglala-ceria/index.html",
+    tagline: "Jadi operator bianglala di pasar malam! Bagi anak ke dalam kabin dan selesaikan 20 misi pembagian.",
+    preview: "/bianglala-ceria.jpg",
+    modes: ["Bagi rata", "Muat berapa?", "Bersisa", "Putaran"],
+    portraitOk: true,
+    noSet: true,
+    mapel: "Matematika · Pembagian",
+    fase: "SD Fase A–B (Kelas 2–4)",
+    caraMain: [
+      "Baca misi dan pilih jawabanmu.",
+      "Seret anak ke kabin atau tekan Naikkan 1 grup. Ketuk kabin untuk menurunkan satu anak.",
+      "Tekan PUTAR dan lihat cara menghitungnya. Kumpulkan hingga 60 bintang!",
+    ],
+    cara: ["sendiri"],
+  },
+  {
     slug: "kupu-kupu",
     title: "Tangkap Kupu",
     src: "/games/kupu-kupu/index.html",
