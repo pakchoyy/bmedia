@@ -70,7 +70,7 @@
       if (!opt.noTimer) hud.querySelector('.t').textContent = '⏱ ' + fmt(left);
       if (left <= 0) finish();
     }, 250);
-    sendT = setInterval(function () { send(false); }, 2500);
+    sendT = setInterval(function () { send(false); }, 5000);
   }
   function send(final) {
     var s = opt.getStats();

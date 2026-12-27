@@ -296,9 +296,12 @@ function hud() { $('hFound').textContent = '📄 ' + found + '/' + papers.length
 function setInstr(t) { const el = $('instr'); if (el.textContent !== t) el.textContent = t; }
 
 /* ---------------- Mabar: kirim posisi, terima murid lain ---------------- */
-let posT = 0, myName = '';
+let posT = 0, myName = '', posAt = 0, posWait = false;
 function syncPos() {
-  if (!ROOM || !playing) return;
+  if (!ROOM || !playing || posWait || document.hidden) return;
+  // Hemat server: tiap 1 detik saat berjalan-jalan, tiap 3 detik saat kertas soal sedang dibuka
+  if (performance.now() - posAt < (openP ? 2900 : 900)) return;
+  posAt = performance.now(); posWait = true;
   fetch('/api/ruang/' + ROOM.code + '/pos', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pid: ROOM.pid, tok: ROOM.tok, x: +P.x.toFixed(2), z: +P.z.toFixed(2), r: +P.yaw.toFixed(2), f: found }) })
     .then((r) => (r.ok ? r.json() : null)).then((d) => {
       if (!d || !Array.isArray(d.players)) return;
@@ -309,12 +312,12 @@ function syncPos() {
         seen.add(pl.id);
         let o = others.get(pl.id);
         if (!o) { const k = makeKid(COLORS[i % COLORS.length], defaultChar(i), pl.name + ' · ' + (pl.f || 0)); o = { k, tx: pl.x, tz: pl.z, tr: pl.r, f: pl.f, vx: 0, vz: 0, t: performance.now() }; o.k.g.position.set(pl.x, 0, pl.z); others.set(pl.id, o); }
-        { const now = performance.now(), dt = Math.max(0.15, (now - o.t) / 1000); o.vx = (pl.x - o.px0) / dt || 0; o.vz = (pl.z - o.pz0) / dt || 0; if (o.px0 === undefined) { o.vx = 0; o.vz = 0; } o.px0 = pl.x; o.pz0 = pl.z; o.t = now; }
+        if (o.pt !== pl.t) { if (o.pt !== undefined) { const dt = Math.max(0.3, (pl.t - o.pt) / 1000); o.vx = (pl.x - o.px0) / dt; o.vz = (pl.z - o.pz0) / dt; } o.pt = pl.t; o.px0 = pl.x; o.pz0 = pl.z; o.t = performance.now(); }
         o.tx = pl.x; o.tz = pl.z; o.tr = pl.r;
         if (o.f !== pl.f) { o.f = pl.f; o.k.g.remove(o.k.r.label); const lb = nameSprite(pl.name + ' · ' + pl.f, '#ffffff'); lb.position.set(0, 3.3, 0); lb.scale.set(2.2, 0.55, 1); o.k.g.add(lb); o.k.r.label = lb; }
       });
       others.forEach((o, id) => { if (!seen.has(id)) { scene.remove(o.k.g); others.delete(id); } });
-    }).catch(() => {});
+    }).catch(() => {}).finally(() => { posWait = false; });
 }
 
 /* ---------------- alur ---------------- */
@@ -333,7 +336,7 @@ function begin(durationMs, name) {
   playing = true; hud(); Sfx.go(); Sfx.music(true);
   const msg = answerMode === 0 ? 'Cari ' + papers.length + ' kertas soal. Catat soalnya di bukumu!' : 'Cari ' + papers.length + ' kertas soal di sekolah, lalu jawab!';
   setInstr(msg); SAY(msg);
-  if (ROOM) { clearInterval(posT); posT = setInterval(syncPos, 500); }
+  if (ROOM) { clearInterval(posT); posAt = 0; posT = setInterval(syncPos, 250); }
 }
 function endGame(all) {
   if (!playing) return; playing = false; clearInterval(posT); Sfx.music(false); closePaper();
@@ -412,7 +415,7 @@ function frame(t) {
     setInstr(near ? 'Ketemu kertas! Tekan Buka.' : (found >= papers.length ? 'Semua kertas sudah ditemukan! 🎉' : 'Sisa ' + (papers.length - found) + ' kertas. Telusuri sekolah dengan teliti…'));
   }
   if (me) { me.g.position.set(P.x, 0, P.z); me.g.rotation.y = P.yaw + Math.PI; animKid(me, moving, dt, t); }
-  others.forEach((o) => { const g = o.k.g, ag = Math.min(0.6, (performance.now() - o.t) / 1000), ex = o.tx + (o.vx || 0) * ag, ez = o.tz + (o.vz || 0) * ag, mv = Math.hypot(ex - g.position.x, ez - g.position.z) > 0.05 || Math.hypot(o.vx || 0, o.vz || 0) > 0.3; g.position.x += (ex - g.position.x) * Math.min(1, dt * 10); g.position.z += (ez - g.position.z) * Math.min(1, dt * 10); let d = (o.tr + Math.PI) - g.rotation.y; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; g.rotation.y += d * Math.min(1, dt * 8); animKid(o.k, mv, dt, t); });
+  others.forEach((o) => { const g = o.k.g, ag = Math.min(1.3, (performance.now() - o.t) / 1000), ex = o.tx + (o.vx || 0) * ag, ez = o.tz + (o.vz || 0) * ag, mv = Math.hypot(ex - g.position.x, ez - g.position.z) > 0.05 || Math.hypot(o.vx || 0, o.vz || 0) > 0.3; g.position.x += (ex - g.position.x) * Math.min(1, dt * 10); g.position.z += (ez - g.position.z) * Math.min(1, dt * 10); let d = (o.tr + Math.PI) - g.rotation.y; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; g.rotation.y += d * Math.min(1, dt * 8); animKid(o.k, mv, dt, t); });
   papers.forEach((p) => { if (!p.flat) p.m.rotation.z = Math.sin(t / 500 + p.ph) * 0.06; const d = Math.hypot(p.g.position.x - P.x, p.g.position.z - P.z); p.glow.material.opacity = p.found ? 0 : Math.max(0, 1 - d / 3) * (0.5 + 0.5 * Math.sin(t / 200)); });
   if (scene.userData.flag) scene.userData.flag.children.forEach((c, i) => { c.rotation.y = Math.sin(t / 260 + i) * 0.3; });
   // kamera orang ketiga
@@ -443,8 +446,8 @@ if (ROOM) {
 } else if (setCode) {
   const info = $('setinfo'); info.classList.remove('hidden'); info.textContent = '⏳ Memuat soal dari guru...';
   const goRoom = (rc) => { info.textContent = '👥 Guru membuka ruang Mabar ' + rc + '. Masuk ruang...'; info.className = 'setinfo ok'; (window.top || window).location.href = '/ruang/' + rc; };
-  const cekRuang = () => fetch('/api/set/' + setCode + '?cek=1', { cache: 'no-store' }).then((r) => r.json()).then((d) => { if (d.room && !playing) goRoom(d.room); }).catch(() => {});
-  setInterval(cekRuang, 4000);
+  const cekRuang = () => !playing && !document.hidden && fetch('/api/set/' + setCode + '?cek=1', { cache: 'no-store' }).then((r) => r.json()).then((d) => { if (d.room && !playing) goRoom(d.room); }).catch(() => {});
+  setInterval(cekRuang, 6000);
   loadSet(setCode).then((d) => { if (d && d.room) return goRoom(d.room); info.textContent = '📚 Soal guru: ' + setTitle + ' · ' + Math.ceil(questions.length / perPaper) + ' kertas' + (answerMode === 0 ? ' · tulis di kertas' : ''); info.className = 'setinfo ok'; })
     .catch(() => { info.textContent = '⚠️ Kode soal tidak ditemukan. Memakai soal contoh.'; info.className = 'setinfo err'; });
 }

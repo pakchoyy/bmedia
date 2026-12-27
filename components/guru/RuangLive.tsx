@@ -37,7 +37,7 @@ export default function RuangLive({ roomId, code, setId, title, game = "kupu-kup
   // Polling: 2,5 dtk saat lobi/bermain, berhenti saat selesai
   useEffect(() => {
     load();
-    const t = setInterval(() => { if (live?.status !== "finished") load(); }, 2500);
+    const t = setInterval(() => { if (live?.status !== "finished" && !document.hidden) load(); }, 3000);
     return () => clearInterval(t);
   }, [load, live?.status]);
   useEffect(() => { const t = setInterval(() => setTick((x) => x + 1), 500); return () => clearInterval(t); }, []);

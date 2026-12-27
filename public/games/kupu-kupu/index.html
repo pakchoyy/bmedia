@@ -2414,7 +2414,7 @@
                 triggerGameOver();
             }
         }, 250);
-        roomSend = setInterval(() => { if (currentState === STATE.PLAYING || currentState === STATE.QUIZ) sendRoomScore(false); }, 2500);
+        roomSend = setInterval(() => { if (currentState === STATE.PLAYING || currentState === STATE.QUIZ) sendRoomScore(false); }, 5000);
     }
 
     function onRoomOver() {

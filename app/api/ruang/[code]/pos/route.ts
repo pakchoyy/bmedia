@@ -19,20 +19,25 @@ export async function POST(req: Request, { params }: { params: { code: string } 
   const b = await req.json().catch(() => ({}));
   const pid = String(b.pid || ""), tok = String(b.tok || "");
   if (!pid || !tok) return NextResponse.json({ error: "Tidak sah." }, { status: 401 });
-  const room = await getRoomByCode(code);
-  if (!room) return NextResponse.json({ error: "Ruang tidak ditemukan." }, { status: 404 });
   await ensureColumn();
   const pos = { x: num(b.x, 100), z: num(b.z, 100), r: num(b.r, 10), f: Math.max(0, Math.min(50, Math.round(num(b.f, 50)))), t: Date.now() };
-  const upd = await sql`UPDATE room_players SET pos = ${JSON.stringify(pos)}::jsonb WHERE id = ${pid} AND room_id = ${room.id} AND token = ${tok} RETURNING id`;
-  if (!upd.length) return NextResponse.json({ error: "Pemain tidak dikenali." }, { status: 401 });
-  const rows = (await sql`
-    SELECT id, name, pos FROM room_players
-    WHERE room_id = ${room.id} AND id <> ${pid} AND pos IS NOT NULL
-      AND (pos->>'t')::bigint > ${Date.now() - 15000}
-    ORDER BY name LIMIT 60
-  `) as { id: string; name: string; pos: { x: number; z: number; r: number; f: number } }[];
+  // Satu kali ke database (cek ruang + token, simpan posisi, ambil posisi teman) supaya hemat CPU
+  const res = (await sql`
+    WITH me AS (
+      UPDATE room_players p SET pos = ${JSON.stringify(pos)}::jsonb FROM rooms r
+      WHERE r.code = ${code} AND r.created_at > now() - interval '12 hours'
+        AND p.room_id = r.id AND p.id = ${pid} AND p.token = ${tok}
+      RETURNING p.id AS mid, p.room_id
+    )
+    SELECT o.id, o.name, o.pos FROM me
+    LEFT JOIN room_players o ON o.room_id = me.room_id AND o.id <> me.mid AND o.pos IS NOT NULL
+      AND (o.pos->>'t')::bigint > ${Date.now() - 15000}
+    ORDER BY o.name LIMIT 60
+  `) as { id: string | null; name: string; pos: { x: number; z: number; r: number; f: number; t: number } }[];
+  if (!res.length) return NextResponse.json({ error: "Pemain tidak dikenali." }, { status: 401 });
+  const rows = res.filter((p) => p.id);
   return NextResponse.json(
-    { players: rows.map((p) => ({ id: p.id, name: p.name, x: p.pos.x, z: p.pos.z, r: p.pos.r, f: p.pos.f })) },
+    { players: rows.map((p) => ({ id: p.id, name: p.name, x: p.pos.x, z: p.pos.z, r: p.pos.r, f: p.pos.f, t: p.pos.t })) },
     { headers: { "Cache-Control": "no-store" } },
   );
 }
