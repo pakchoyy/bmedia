@@ -9,7 +9,7 @@ export const metadata: Metadata = {
   title: "Kontributor",
   description: "Guru-guru yang berbagi karya di Main-yuk. Terima kasih sudah menginspirasi!",
 };
-export const revalidate = 60; // ISR
+export const revalidate = 3600; // ISR
 
 const WARNA = ["bg-nb-yellow", "bg-nb-mint", "bg-nb-pink", "bg-nb-lilac", "bg-nb-orange"];
 

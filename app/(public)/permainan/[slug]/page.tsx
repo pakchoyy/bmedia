@@ -8,7 +8,7 @@ import GameTile from "@/components/GameTile";
 import { getGamePlays } from "@/lib/queries";
 import Icon from "@/components/Icon";
 
-export const revalidate = 60; // ISR
+export const revalidate = 3600; // ISR
 export function generateStaticParams() { return MAIN_GAMES.map((g) => ({ slug: g.slug })); }
 
 export function generateMetadata({ params }: { params: { slug: string } }): Metadata {

@@ -27,7 +27,7 @@ export default function PetaMurid({ code }: { code: string }) {
       });
     };
     const load = () => fetch(`/api/ruang/${code}/pos`, { cache: "no-store" }).then((r) => r.json()).then((d) => alive && draw(d.players || [])).catch(() => {});
-    load(); const t = setInterval(load, 1500);
+    load(); const t = setInterval(() => { if (!document.hidden) load(); }, 1500);
     return () => { alive = false; clearInterval(t); };
   }, [code]);
   return (
