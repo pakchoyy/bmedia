@@ -1,97 +1,38 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
-import type { Media } from "@/types/media";
+import { useEffect, useState } from "react";
+import type { PublicMedia } from "@/types/media";
 import { CATEGORIES, JENJANG_OPTIONS } from "@/lib/constants";
 import GameCard from "./GameCard";
 import Icon from "./Icon";
 
 const PAGE_SIZE = 12;
 
-interface SearchFilterProps {
-  media: Media[];
-  initialCategory?: string;
-  initialQuery?: string;
-  /** Halaman statis: ambil ?kategori= dan ?q= dari alamat setelah halaman terbuka. */
-  bacaUrl?: boolean;
-}
-
-export default function SearchFilter({
-  media,
-  initialCategory = "",
-  initialQuery = "",
-  bacaUrl = false,
-}: SearchFilterProps) {
-  const [query, setQuery] = useState(initialQuery);
-  const [category, setCategory] = useState<string>(initialCategory);
+export default function SearchFilter({ media }: { media: PublicMedia[] }) {
+  const [query, setQuery] = useState("");
+  const [category, setCategory] = useState("");
   const [jenjang, setJenjang] = useState("");
   const [tool, setTool] = useState("");
   const [sort, setSort] = useState<"terbaru" | "populer">("terbaru");
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
-  const sentinelRef = useRef<HTMLDivElement>(null);
 
+  // Halaman statis: ambil ?kategori= dan ?q= dari alamat setelah halaman terbuka
   useEffect(() => {
-    if (!bacaUrl) return;
     const p = new URLSearchParams(window.location.search);
     if (p.get("q")) setQuery(p.get("q")!);
     if (p.get("kategori")) setCategory(p.get("kategori")!);
-  }, [bacaUrl]);
-
-  const tools = useMemo(() => {
-    const t = new Set<string>();
-    media.forEach((m) => t.add(m.tool.trim()));
-    return Array.from(t).sort((a, b) => a.localeCompare(b));
-  }, [media]);
-
-  const filtered = useMemo(() => {
-    let list = [...media];
-
-    const q = query.trim().toLowerCase();
-    if (q) {
-      list = list.filter(
-        (m) =>
-          m.title.toLowerCase().includes(q) ||
-          m.mapel.toLowerCase().includes(q) ||
-          m.guru_name.toLowerCase().includes(q) ||
-          m.jenjang.toLowerCase().includes(q)
-      );
-    }
-
-    if (category) list = list.filter((m) => m.category === category);
-    if (jenjang) list = list.filter((m) => m.jenjang === jenjang);
-    if (tool) list = list.filter((m) => m.tool.trim().toLowerCase() === tool.toLowerCase());
-
-    if (sort === "terbaru") {
-      list = list.sort(
-        (a, b) =>
-          new Date(b.submitted_at).getTime() - new Date(a.submitted_at).getTime()
-      );
-    } else {
-      list = list.sort((a, b) => b.plays - a.plays);
-    }
-
-    return list;
-  }, [media, query, category, jenjang, tool, sort]);
-
-  useEffect(() => {
-    setVisibleCount(PAGE_SIZE);
-  }, [query, category, jenjang, tool, sort]);
-
-  useEffect(() => {
-    const el = sentinelRef.current;
-    if (!el) return;
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries[0].isIntersecting) {
-          setVisibleCount((c) => c + PAGE_SIZE);
-        }
-      },
-      { rootMargin: "200px" }
-    );
-    observer.observe(el);
-    return () => observer.disconnect();
   }, []);
 
+  const tools = Array.from(new Set(media.map((m) => m.tool.trim()))).sort((a, b) => a.localeCompare(b));
+
+  const q = query.trim().toLowerCase();
+  const filtered = media
+    .filter((m) =>
+      (!q || [m.title, m.mapel, m.guru_name, m.jenjang].some((t) => t.toLowerCase().includes(q))) &&
+      (!category || m.category === category) &&
+      (!jenjang || m.jenjang === jenjang) &&
+      (!tool || m.tool.trim() === tool))
+    .sort((a, b) => sort === "populer" ? b.plays - a.plays : +new Date(b.submitted_at) - +new Date(a.submitted_at));
   const visible = filtered.slice(0, visibleCount);
 
   return (
@@ -179,8 +120,6 @@ export default function SearchFilter({
             Tidak ada media yang cocok dengan filter Anda.
           </p>
         )}
-
-        <div ref={sentinelRef} className="h-4" />
 
         {visible.length < filtered.length && (
           <div className="text-center mt-6">

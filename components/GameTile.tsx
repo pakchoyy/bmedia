@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect } from "react";
 import Icon from "./Icon";
-import DetailSheet, { useDetailSheet } from "./DetailSheet";
+import { useDetailSheet } from "./DetailSheet";
 import type { GameInfo } from "@/lib/games";
 import type { GameMeta } from "@/lib/settings";
 
@@ -19,10 +19,10 @@ export function gameBadges(game: GameInfo): string[] {
 export default function GameTile({ game, cover, meta, plays }: { game: GameInfo; cover?: string; meta?: GameMeta; plays?: number }) {
   const custom = !game.noSet;
   const m = meta ?? { mapel: game.mapel, fase: game.fase, deskripsi: game.tagline };
-  const sheet = useDetailSheet();
+  const openDetail = useDetailSheet();
   const badges = gameBadges(game);
   const img = cover || game.preview;
-  const openSheet = (noPush?: boolean) => sheet.open({
+  const openSheet = (noPush?: boolean) => openDetail({
     key: game.slug, title: game.title,
     // eslint-disable-next-line @next/next/no-img-element
     cover: <img src={img} alt="" className="w-full h-full object-cover" />,
@@ -66,7 +66,6 @@ export default function GameTile({ game, cover, meta, plays }: { game: GameInfo;
           )}
         </div>
       </div>
-      <DetailSheet data={sheet.data} onClose={sheet.close} />
     </article>
   );
 }

@@ -11,7 +11,6 @@
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1143.0",
     "@neon/config": "^1.8.2",
-    "@neon/env": "^1.4.7",
     "@neondatabase/serverless": "^1.1.0",
     "bcryptjs": "^3.0.3",
     "iron-session": "^9.0.1",

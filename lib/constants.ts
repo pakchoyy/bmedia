@@ -29,17 +29,6 @@ export const KELAS_OPTIONS: { label: string; group: string }[] = [
   { label: "Umum / Semua Kelas", group: "" },
 ];
 
-export const CATEGORY_PLACEHOLDER_COLORS: Record<MediaCategory, string> = {
-  "Laboratorium Maya": "#0ea5a0",
-  "Multimedia Interaktif": "#f59e0b",
-  "Game Edukasi": "#10b981",
-  "Quiz Interaktif": "#8b5cf6",
-  "Modul Digital": "#3b82f6",
-  "Video Pembelajaran Interaktif": "#e11d48",
-  "Lainnya": "#64748b",
-};
-
-export const CONTACT_EMAIL = "admin@bgy.id";
 export const CONTACT_WA = "085701005745";
 export const CONTACT_TIKTOK = "https://www.tiktok.com/@pak.choyy";
 // Isi dengan tautan Saweria/Trakteer/Ko-fi untuk menampilkan tombol dukungan di footer. Kosong = tombol tersembunyi.
@@ -53,5 +42,4 @@ export const TRAKTIR_OPSI = [
 ];
 // Tautan undangan grup WhatsApp untuk usul game & diskusi. Kosong = tombol tersembunyi.
 export const GRUP_WA_URL = "https://chat.whatsapp.com/EUZbzdwVBFRCOjdfjufe8P";
-export const SITE_URL = "main-yuk.my.id";
 export const MEDIA_SITE_ORIGIN = "https://main-yuk.my.id";

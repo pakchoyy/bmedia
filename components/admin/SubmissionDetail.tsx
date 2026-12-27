@@ -8,18 +8,16 @@ import {
   approveSubmission,
   deleteMedia,
   rejectSubmission,
-  updateMedia,
-  type MediaEditInput,
 } from "@/app/admin/actions";
-import { CATEGORIES, JENJANG_OPTIONS, KELAS_OPTIONS, MEDIA_SITE_ORIGIN } from "@/lib/constants";
+import { MEDIA_SITE_ORIGIN } from "@/lib/constants";
 import { formatDate, formatPlays, normalizeUrl, waNumber } from "@/lib/utils";
 import StatusBadge from "./StatusBadge";
 import RejectDialog from "./RejectDialog";
 import ConfirmDialog from "./ConfirmDialog";
+import AdminMediaForm from "./AdminMediaForm";
 import MediaThumb from "../MediaThumb";
-import ThumbnailUpload from "../ThumbnailUpload";
 import Icon from "../Icon";
-import Toast from "../Toast";
+import Toast, { type ToastData } from "../Toast";
 
 function InfoItem({
   label,
@@ -48,45 +46,11 @@ export default function SubmissionDetail({ media }: { media: Media }) {
   const [rejectOpen, setRejectOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [toast, setToast] = useState("");
-  const [toastError, setToastError] = useState(false);
+  const [toast, setToast] = useState<ToastData | null>(null);
 
   const reviewLink = normalizeUrl(media.link_url);
 
-  const [form, setForm] = useState<MediaEditInput>({
-    title: media.title,
-    description: media.description,
-    mapel: media.mapel,
-    jenjang: media.jenjang,
-    kelas: media.kelas,
-    category: media.category,
-    tool: media.tool,
-    link_url: media.link_url,
-    thumbnail_url: media.thumbnail_url ?? "",
-    thumbnail_position: media.thumbnail_position ?? 50,
-    thumbnail_pos_y: media.thumbnail_pos_y ?? 50,
-    thumbnail_zoom: media.thumbnail_zoom ?? 1,
-    guru_name: media.guru_name,
-    sekolah: media.sekolah,
-    guru_wa: media.guru_wa,
-  });
-
-  const notify = (msg: string, isError = false) => {
-    setToastError(isError);
-    setToast(msg);
-  };
-
-  const update = (field: keyof MediaEditInput, value: string) =>
-    setForm((f) => ({ ...f, [field]: value }));
-
-  const setThumbnail = (url: string | null) =>
-    setForm((f) => ({
-      ...f,
-      thumbnail_url: url ?? "",
-      thumbnail_position: 50,
-      thumbnail_pos_y: 50,
-      thumbnail_zoom: 1,
-    }));
+  const notify = (text: string, error = false) => setToast({ text, error });
 
   const waTo = waNumber(media.guru_wa);
   const waText =
@@ -128,22 +92,6 @@ export default function SubmissionDetail({ media }: { media: Media }) {
       router.refresh();
     } else notify(res.error, true);
   };
-
-  const handleSaveEdit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setBusy(true);
-    const res = await updateMedia(media.id, form);
-    setBusy(false);
-    if (res.ok) {
-      notify("Perubahan berhasil disimpan.");
-      setEditing(false);
-      router.refresh();
-    } else notify(res.error, true);
-  };
-
-  const field =
-    "w-full px-4 py-3 border border-gray-300 rounded-lg font-sans text-base focus:border-primary-light focus:ring-2 focus:ring-primary-light/20 outline-none transition";
-  const labelCls = "block font-semibold mb-2 text-primary text-sm";
 
   return (
     <div>
@@ -269,216 +217,30 @@ export default function SubmissionDetail({ media }: { media: Media }) {
 
       {/* Edit form */}
       {editing && (
-        <div className="mt-6 bg-white rounded-xl border border-gray-200 shadow-sm p-6 md:p-8">
-          <h2 className="text-lg font-bold text-ink mb-5">Edit Metadata</h2>
-          <form onSubmit={handleSaveEdit} className="space-y-4">
-            <div>
-              <label htmlFor="edit-title" className={labelCls}>
-                Judul
-              </label>
-              <input
-                id="edit-title"
-                value={form.title}
-                onChange={(e) => update("title", e.target.value)}
-                className={field}
-              />
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <label htmlFor="edit-mapel" className={labelCls}>
-                  Mata Pelajaran
-                </label>
-                <input
-                  id="edit-mapel"
-                  value={form.mapel}
-                  onChange={(e) => update("mapel", e.target.value)}
-                  className={field}
-                />
-              </div>
-              <div>
-                <label htmlFor="edit-guru" className={labelCls}>
-                  Nama Guru
-                </label>
-                <input
-                  id="edit-guru"
-                  value={form.guru_name}
-                  onChange={(e) => update("guru_name", e.target.value)}
-                  className={field}
-                />
-              </div>
-              <div>
-                <label htmlFor="edit-sekolah" className={labelCls}>
-                  Sekolah
-                </label>
-                <input
-                  id="edit-sekolah"
-                  value={form.sekolah}
-                  onChange={(e) => update("sekolah", e.target.value)}
-                  className={field}
-                />
-              </div>
-              <div>
-                <label htmlFor="edit-wa" className={labelCls}>
-                  Nomor WA
-                </label>
-                <input
-                  id="edit-wa"
-                  value={form.guru_wa}
-                  onChange={(e) => update("guru_wa", e.target.value)}
-                  className={field}
-                />
-              </div>
-              <div>
-                <label htmlFor="edit-jenjang" className={labelCls}>
-                  Jenjang
-                </label>
-                <select
-                  id="edit-jenjang"
-                  value={form.jenjang}
-                  onChange={(e) => update("jenjang", e.target.value)}
-                  className={field}
-                >
-                  {JENJANG_OPTIONS.map((j) => (
-                    <option key={j} value={j}>
-                      {j}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label htmlFor="edit-kelas" className={labelCls}>
-                  Kelas
-                </label>
-                <select
-                  id="edit-kelas"
-                  value={form.kelas}
-                  onChange={(e) => update("kelas", e.target.value)}
-                  className={field}
-                >
-                  {KELAS_OPTIONS.map((k) => (
-                    <option key={k.label} value={k.label}>
-                      {k.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label htmlFor="edit-category" className={labelCls}>
-                  Kategori
-                </label>
-                <select
-                  id="edit-category"
-                  value={form.category}
-                  onChange={(e) => update("category", e.target.value)}
-                  className={field}
-                >
-                  {CATEGORIES.map((c) => (
-                    <option key={c.name} value={c.name}>
-                      {c.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label htmlFor="edit-tool" className={labelCls}>
-                  Tool
-                </label>
-                <input
-                  id="edit-tool"
-                  value={form.tool}
-                  onChange={(e) => update("tool", e.target.value)}
-                  className={field}
-                />
-              </div>
-              <div className="md:col-span-2">
-                <label htmlFor="edit-link" className={labelCls}>
-                  Link Media
-                </label>
-                <input
-                  id="edit-link"
-                  value={form.link_url}
-                  onChange={(e) => update("link_url", e.target.value)}
-                  className={field}
-                />
-              </div>
-              <div className="md:col-span-2">
-                <ThumbnailUpload
-                  value={form.thumbnail_url || null}
-                  onChange={setThumbnail}
-                  crop={{
-                    x: form.thumbnail_position ?? 50,
-                    y: form.thumbnail_pos_y ?? 50,
-                    zoom: form.thumbnail_zoom ?? 1,
-                  }}
-                  onCropChange={(crop) =>
-                    setForm((f) => ({
-                      ...f,
-                      thumbnail_position: crop.x,
-                      thumbnail_pos_y: crop.y,
-                      thumbnail_zoom: crop.zoom,
-                    }))
-                  }
-                  label="Thumbnail"
-                />
-              </div>
-            </div>
-
-            <div>
-              <label htmlFor="edit-desc" className={labelCls}>
-                Deskripsi
-              </label>
-              <textarea
-                id="edit-desc"
-                value={form.description}
-                onChange={(e) => update("description", e.target.value)}
-                className={`${field} resize-y min-h-[120px]`}
-              />
-            </div>
-
-            <div className="flex justify-end gap-3 pt-2">
-              <button
-                type="button"
-                onClick={() => setEditing(false)}
-                className="px-5 py-2.5 rounded-lg text-sm font-semibold text-gray-600 hover:bg-gray-100 transition-colors"
-              >
-                Batal
-              </button>
-              <button
-                type="submit"
-                disabled={busy}
-                className="px-6 py-2.5 rounded-lg bg-primary-light text-white text-sm font-semibold hover:bg-primary transition-colors disabled:opacity-60"
-              >
-                {busy ? "Menyimpan..." : "Simpan Perubahan"}
-              </button>
-            </div>
-          </form>
+        <div className="mt-6">
+          <h2 className="text-lg font-bold text-ink mb-3">Edit Metadata</h2>
+          <AdminMediaForm
+            media={media}
+            onCancel={() => setEditing(false)}
+            onSaved={() => { notify("Perubahan berhasil disimpan."); setEditing(false); router.refresh(); }}
+          />
         </div>
       )}
 
-      <RejectDialog
-        open={rejectOpen}
-        title={media.title}
-        onClose={() => setRejectOpen(false)}
-        onConfirm={handleReject}
-        busy={busy}
-      />
-
-      <ConfirmDialog
-        open={deleteOpen}
-        title="Hapus Karya"
-        message={`Apakah Anda yakin ingin menghapus karya "${media.title}"? Tindakan ini tidak dapat dibatalkan.`}
-        confirmLabel="Hapus"
-        onClose={() => setDeleteOpen(false)}
-        onConfirm={handleDelete}
-        busy={busy}
-      />
-
-      <Toast
-        message={toast}
-        visible={Boolean(toast)}
-        variant={toastError ? "danger" : "success"}
-      />
+      {rejectOpen && (
+        <RejectDialog title={media.title} onClose={() => setRejectOpen(false)} onConfirm={handleReject} busy={busy} />
+      )}
+      {deleteOpen && (
+        <ConfirmDialog
+          title="Hapus Karya"
+          message={`Apakah Anda yakin ingin menghapus karya "${media.title}"? Tindakan ini tidak dapat dibatalkan.`}
+          confirmLabel="Hapus"
+          onClose={() => setDeleteOpen(false)}
+          onConfirm={handleDelete}
+          busy={busy}
+        />
+      )}
+      <Toast toast={toast} onDone={() => setToast(null)} />
     </div>
   );
 }

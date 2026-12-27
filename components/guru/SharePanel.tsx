@@ -1,24 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import QRCode from "qrcode";
+import { useState } from "react";
 import { GAMES, gameLabel, getGame, SET_GAMES_FILTER, ONLINE_GAMES } from "@/lib/games";
 import { startRoom } from "@/app/(public)/guru/actions";
 
-export default function SharePanel({ id, code, game }: { id: string; code: string; game: string }) {
-  const [origin, setOrigin] = useState("");
-  const [qr, setQr] = useState("");
+export default function SharePanel({ id, code, game, joinUrl, qr }: { id: string; code: string; game: string; joinUrl: string; qr: string }) {
   const [copied, setCopied] = useState("");
-
-  useEffect(() => setOrigin(window.location.origin), []);
-  const joinUrl = origin ? `${origin}/main/${code}` : "";
-
-  useEffect(() => {
-    if (!joinUrl) return;
-    QRCode.toDataURL(joinUrl, { margin: 1, width: 480, color: { dark: "#1e293b", light: "#ffffff" } })
-      .then(setQr)
-      .catch(() => setQr(""));
-  }, [joinUrl]);
 
   async function copy(text: string, what: string) {
     try {
@@ -39,16 +26,12 @@ export default function SharePanel({ id, code, game }: { id: string; code: strin
       </button>
       <p className="text-xs text-gray-500 h-4">{copied === "kode" ? "Kode disalin ✓" : "Ketuk kode untuk menyalin"}</p>
 
-      {qr ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={qr} alt={`QR kode kelas ${code}`} className="mx-auto mt-3 w-48 h-48 rounded-lg border border-gray-200" />
-      ) : (
-        <div className="mx-auto mt-3 w-48 h-48 rounded-lg bg-gray-100 dark:bg-slate-800" />
-      )}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={qr} alt={`QR kode kelas ${code}`} width={192} height={192} className="mx-auto mt-3 w-48 h-48 rounded-lg border border-gray-200" />
       <p className="text-xs text-gray-500 mt-2">Murid scan QR, atau buka <b>Mabar Yuk</b> lalu ketik kode.</p>
 
       <div className="grid gap-2 mt-4">
-        <button onClick={() => joinUrl && copy(joinUrl, "link")}
+        <button onClick={() => copy(joinUrl, "link")}
           className="w-full nb-flat rounded-lg py-2.5 text-sm font-semibold ">
           {copied === "link" ? "Link disalin ✓" : "🔗 Salin link untuk murid"}
         </button>

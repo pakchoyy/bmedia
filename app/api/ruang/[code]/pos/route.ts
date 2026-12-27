@@ -1,15 +1,10 @@
 import { NextResponse } from "next/server";
 import { sql } from "@/lib/db";
-import { getRoomByCode, isRoomCode, normalizeRoomCode } from "@/lib/ruang";
+import { getCurrentGuru } from "@/lib/guru";
+import { isRoomCode, normalizeRoomCode, UUID } from "@/lib/ruang";
 
 export const dynamic = "force-dynamic";
 
-let ready = false;
-async function ensureColumn() {
-  if (ready) return;
-  await sql`ALTER TABLE room_players ADD COLUMN IF NOT EXISTS pos jsonb`;
-  ready = true;
-}
 const num = (v: unknown, lim: number) => { const n = Number(v); return Number.isFinite(n) ? Math.max(-lim, Math.min(lim, n)) : 0; };
 
 // Cari Soal Yuk: murid mengirim posisinya, menerima posisi murid lain di ruang yang sama.
@@ -18,8 +13,7 @@ export async function POST(req: Request, { params }: { params: { code: string } 
   if (!isRoomCode(code)) return NextResponse.json({ error: "Kode tidak valid." }, { status: 400 });
   const b = await req.json().catch(() => ({}));
   const pid = String(b.pid || ""), tok = String(b.tok || "");
-  if (!pid || !tok) return NextResponse.json({ error: "Tidak sah." }, { status: 401 });
-  await ensureColumn();
+  if (!UUID.test(pid) || !tok) return NextResponse.json({ error: "Tidak sah." }, { status: 401 });
   const pos = { x: num(b.x, 100), z: num(b.z, 100), r: num(b.r, 10), f: Math.max(0, Math.min(50, Math.round(num(b.f, 50)))), t: Date.now() };
   // Satu kali ke database (cek ruang + token, simpan posisi, ambil posisi teman) supaya hemat CPU
   const res = (await sql`
@@ -42,12 +36,13 @@ export async function POST(req: Request, { params }: { params: { code: string } 
   );
 }
 
-// Guru: posisi semua murid (peta mini)
-export async function GET(req: Request, { params }: { params: { code: string } }) {
-  const code = normalizeRoomCode(params.code);
-  const room = isRoomCode(code) ? await getRoomByCode(code) : null;
-  if (!room) return NextResponse.json({ players: [] });
-  await ensureColumn();
-  const rows = (await sql`SELECT name, pos FROM room_players WHERE room_id = ${room.id} AND pos IS NOT NULL`) as { name: string; pos: { x: number; z: number; f: number } }[];
+// Guru pemilik ruang: posisi semua murid (peta mini)
+export async function GET(_req: Request, { params }: { params: { code: string } }) {
+  const guru = await getCurrentGuru();
+  if (!guru) return NextResponse.json({ error: "Silakan masuk." }, { status: 401 });
+  const rows = (await sql`
+    SELECT p.name, p.pos FROM room_players p JOIN rooms r ON r.id = p.room_id
+    WHERE r.code = ${normalizeRoomCode(params.code)} AND r.teacher_id = ${guru.guruId} AND p.pos IS NOT NULL
+  `) as { name: string; pos: { x: number; z: number; f: number } }[];
   return NextResponse.json({ players: rows.map((p) => ({ name: p.name, x: p.pos.x, z: p.pos.z, f: p.pos.f })) }, { headers: { "Cache-Control": "no-store" } });
 }

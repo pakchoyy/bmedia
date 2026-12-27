@@ -42,8 +42,8 @@ export default function UlasanMarquee({ items }: { items: Ulasan[] }) {
   return (
     <div className="relative border-y-[3px] border-nb-ink dark:border-[var(--nb-ink)] bg-nb-yellow py-5" aria-label="Ulasan pengguna Main-yuk">
       {head}
-      <div className="overflow-hidden" onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)} onFocus={() => setPaused(true)} onBlur={() => setPaused(false)}>
-        <ul className="ulasan-track flex w-max gap-3 px-3" style={{ animationDuration: `${dur}s`, animationPlayState: paused ? "paused" : "running" }}>
+      <div className="overflow-hidden">
+        <ul className="ulasan-track flex w-max gap-3 px-3" style={{ animationDuration: `${dur}s`, animationPlayState: paused ? "paused" : undefined }}>
           {loop.map((u, i) => (
             <li key={i} aria-hidden={i >= base.length ? true : undefined}
               className="w-[260px] sm:w-[320px] shrink-0 rounded-2xl bg-white border-[3px] border-nb-ink shadow-[3px_3px_0_#1b1a3a] px-4 py-3">

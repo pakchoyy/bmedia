@@ -1,16 +1,16 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useOptimistic, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { Media, MediaStatus } from "@/types/media";
-import { approveSubmission, rejectSubmission, setFeatured, deleteMedia } from "@/app/admin/actions";
+import { approveSubmission, rejectSubmission, setFeatured, deleteMedia, type ActionResult } from "@/app/admin/actions";
 import { formatDate } from "@/lib/utils";
 import StatusBadge from "./StatusBadge";
 import RejectDialog from "./RejectDialog";
 import MediaThumb from "../MediaThumb";
 import Icon from "../Icon";
-import Toast from "../Toast";
+import Toast, { type ToastData } from "../Toast";
 
 type Filter = "semua" | MediaStatus;
 
@@ -41,85 +41,43 @@ export default function SubmissionTable({
   const [kategoriFilter, setKategoriFilter] = useState("");
   const [jenjangFilter, setJenjangFilter] = useState("");
   const [rejectTarget, setRejectTarget] = useState<Media | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [toast, setToast] = useState("");
-  const [toastError, setToastError] = useState(false);
+  const [busy, start] = useTransition();
+  const [toast, setToast] = useState<ToastData | null>(null);
+  const [rows, ubahBaris] = useOptimistic(media, (list, p: { id: string; ubah: Partial<Media> }) =>
+    list.map((m) => (m.id === p.id ? { ...m, ...p.ubah } : m)));
 
-  const mapelOptions = useMemo(() => Array.from(new Set(media.map((m) => m.mapel))).sort(), [media]);
-  const kategoriOptions = useMemo(() => Array.from(new Set(media.map((m) => m.category))).sort(), [media]);
-  const jenjangOptions = useMemo(() => Array.from(new Set(media.map((m) => m.jenjang))).sort(), [media]);
+  const unik = (ambil: (m: Media) => string) => Array.from(new Set(media.map(ambil))).sort();
+  const mapelOptions = unik((m) => m.mapel);
+  const kategoriOptions = unik((m) => m.category);
+  const jenjangOptions = unik((m) => m.jenjang);
 
-  const filtered = useMemo(() => {
-    let list = [...media];
-    if (filter !== "semua") list = list.filter((m) => m.status === filter);
-
-    const q = query.trim().toLowerCase();
-    if (q) {
-      list = list.filter(
-        (m) =>
-          m.title.toLowerCase().includes(q) ||
-          m.guru_name.toLowerCase().includes(q) ||
-          m.sekolah.toLowerCase().includes(q)
-      );
-    }
-    if (mapelFilter) list = list.filter((m) => m.mapel === mapelFilter);
-    if (kategoriFilter) list = list.filter((m) => m.category === kategoriFilter);
-    if (jenjangFilter) list = list.filter((m) => m.jenjang === jenjangFilter);
-    return list;
-  }, [media, filter, query, mapelFilter, kategoriFilter, jenjangFilter]);
+  const q = query.trim().toLowerCase();
+  const filtered = rows.filter((m) =>
+    (filter === "semua" || m.status === filter) &&
+    (!q || [m.title, m.guru_name, m.sekolah].some((t) => t.toLowerCase().includes(q))) &&
+    (!mapelFilter || m.mapel === mapelFilter) &&
+    (!kategoriFilter || m.category === kategoriFilter) &&
+    (!jenjangFilter || m.jenjang === jenjangFilter));
 
   const hasExtraFilter = !!mapelFilter || !!kategoriFilter || !!jenjangFilter;
 
-  const notify = (msg: string, isError = false) => {
-    setToastError(isError);
-    setToast(msg);
-  };
+  const jalankan = (aksi: () => Promise<ActionResult>, sukses: string, langsung?: { id: string; ubah: Partial<Media> }) =>
+    start(async () => {
+      if (langsung) ubahBaris(langsung); // tampil dulu; React mengembalikannya bila server menolak
+      const res = await aksi();
+      setToast(res.ok ? { text: sukses } : { text: res.error, error: true });
+      if (res.ok) router.refresh();
+      setRejectTarget(null);
+    });
 
-  const handleFeature = async (m: Media) => {
-    setBusy(true);
-    const res = await setFeatured(m.id, !m.featured);
-    setBusy(false);
-    setToastError(!res.ok);
-    setToast(res.ok ? (m.featured ? "Dilepas dari Pilihan Main-yuk." : "Ditandai sebagai Pilihan Main-yuk ⭐") : res.error);
-    setTimeout(() => setToast(""), 2500);
-    if (res.ok) router.refresh();
-  };
+  const handleFeature = (m: Media) =>
+    jalankan(() => setFeatured(m.id, !m.featured), m.featured ? "Dilepas dari Pilihan Main-yuk." : "Ditandai sebagai Pilihan Main-yuk ⭐", { id: m.id, ubah: { featured: !m.featured } });
 
-  const handleDelete = async (m: Media) => {
-    if (!confirm(`Hapus "${m.title}" secara permanen? Tindakan ini tidak bisa dibatalkan.`)) return;
-    setBusy(true);
-    const res = await deleteMedia(m.id);
-    setBusy(false);
-    setToastError(!res.ok);
-    setToast(res.ok ? "Media dihapus." : res.error);
-    setTimeout(() => setToast(""), 2500);
-    if (res.ok) router.refresh();
-  };
+  const handleApprove = (m: Media) =>
+    jalankan(() => approveSubmission(m.id), "Karya berhasil disetujui dan tampil di website.", { id: m.id, ubah: { status: "approved" } });
 
-  const handleApprove = async (m: Media) => {
-    setBusy(true);
-    const res = await approveSubmission(m.id);
-    setBusy(false);
-    if (res.ok) {
-      notify("Karya berhasil disetujui dan tampil di website.");
-      router.refresh();
-    } else {
-      notify(res.error, true);
-    }
-  };
-
-  const handleReject = async (reason: string) => {
-    if (!rejectTarget) return;
-    setBusy(true);
-    const res = await rejectSubmission(rejectTarget.id, reason);
-    setBusy(false);
-    setRejectTarget(null);
-    if (res.ok) {
-      notify("Karya berhasil ditolak.");
-      router.refresh();
-    } else {
-      notify(res.error, true);
-    }
+  const handleDelete = (m: Media) => {
+    if (confirm(`Hapus "${m.title}" secara permanen? Tindakan ini tidak bisa dibatalkan.`)) jalankan(() => deleteMedia(m.id), "Media dihapus.");
   };
 
   return (
@@ -317,19 +275,15 @@ export default function SubmissionTable({
         )}
       </div>
 
-      <RejectDialog
-        open={Boolean(rejectTarget)}
-        title={rejectTarget?.title ?? ""}
-        onClose={() => setRejectTarget(null)}
-        onConfirm={handleReject}
-        busy={busy}
-      />
-
-      <Toast
-        message={toast}
-        visible={Boolean(toast)}
-        variant={toastError ? "danger" : "success"}
-      />
+      {rejectTarget && (
+        <RejectDialog
+          title={rejectTarget.title}
+          onClose={() => setRejectTarget(null)}
+          onConfirm={(reason) => jalankan(() => rejectSubmission(rejectTarget.id, reason), "Karya berhasil ditolak.")}
+          busy={busy}
+        />
+      )}
+      <Toast toast={toast} onDone={() => setToast(null)} />
     </div>
   );
 }

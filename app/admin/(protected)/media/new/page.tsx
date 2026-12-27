@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { requireAdmin } from "@/lib/admin";
-import AdminMediaForm from "@/components/admin/AdminMediaForm";
+import AdminMediaBaru from "@/components/admin/AdminMediaBaru";
 import Icon from "@/components/Icon";
 
 export const dynamic = "force-dynamic";
@@ -30,7 +30,7 @@ export default async function AdminMediaNewPage() {
         <strong>approved</strong> dan tampil di katalog publik.
       </p>
 
-      <AdminMediaForm mode="create" />
+      <AdminMediaBaru />
     </div>
   );
 }

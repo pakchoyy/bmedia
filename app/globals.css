@@ -10,12 +10,6 @@
   --fw-medium: 600;
   --fw-bold: 700;
   --fw-black: 800;
-  --fs-h1: clamp(2rem, 1.4rem + 2.4vw, 3rem);      /* 32 – 48px */
-  --fs-h2: clamp(1.625rem, 1.3rem + 1.4vw, 2.25rem); /* 26 – 36px */
-  --fs-h3: clamp(1.375rem, 1.2rem + 0.9vw, 1.75rem); /* 22 – 28px */
-  --fs-h4: clamp(1.125rem, 1.05rem + 0.4vw, 1.375rem); /* 18 – 22px */
-  --fs-body: 1rem;                                  /* 16px */
-  --fs-caption: 0.8125rem;                          /* 13px */
 
   --primary: #0d7a8a;
   --light-blue: #0ea5a0;
@@ -49,25 +43,6 @@ button {
   cursor: pointer;
 }
 
-.section-title {
-  @apply text-primary font-bold text-center text-[2rem] mb-8 relative;
-}
-
-.section-title::after {
-  content: "";
-  width: 80px;
-  height: 4px;
-  background-color: var(--accent, #d97706);
-  display: block;
-  margin: 0.5rem auto 0;
-  border-radius: 2px;
-}
-
-.text-balance {
-  text-wrap: balance;
-}
-
-
 @keyframes fadeIn {
   from {
     opacity: 0;
@@ -83,17 +58,6 @@ button {
   animation: fadeIn 0.5s ease-in-out;
 }
 
-@keyframes float {
-  0%, 100% { transform: translateY(0px) scale(1); }
-  50% { transform: translateY(-12px) scale(1.02); }
-}
-
-@keyframes floatSlow {
-  0%, 100% { transform: translateY(0px); }
-  50% { transform: translateY(-8px); }
-}
-
-
 /* ===== Tipografi Main-yuk ===== */
 @layer base {
   h1, h2, h3, h4 {
@@ -108,13 +72,6 @@ button {
   button, [type="submit"] { font-weight: var(--fw-black); }
   nav a, nav button { font-weight: var(--fw-bold); }
 }
-
-/* Skala tipografi (dipakai lewat kelas bila diperlukan; ukuran komponen tidak diubah global) */
-.t-h1 { font-family: var(--font-heading); font-weight: var(--fw-bold); font-size: var(--fs-h1); line-height: 1.12; }
-.t-h2 { font-family: var(--font-heading); font-weight: var(--fw-medium); font-size: var(--fs-h2); line-height: 1.2; }
-.t-h3 { font-family: var(--font-heading); font-weight: var(--fw-medium); font-size: var(--fs-h3); line-height: 1.25; }
-.t-h4 { font-family: var(--font-heading); font-weight: var(--fw-medium); font-size: var(--fs-h4); line-height: 1.3; }
-.t-caption { font-weight: var(--fw-medium); font-size: var(--fs-caption); }
 
 /* ===== Neo-brutalism ===== */
 :focus-visible {
@@ -154,23 +111,6 @@ button {
 .dark .nb-mark {
   background: linear-gradient(transparent 55%, rgba(255, 210, 63, 0.55) 55%, rgba(255, 210, 63, 0.55) 92%, transparent 92%);
 }
-@keyframes nbBlink {
-  50% { opacity: 0; }
-}
-.nb-cursor {
-  animation: nbBlink 1s steps(1) infinite;
-}
-@keyframes nbWobble {
-  0%, 100% { transform: rotate(var(--r, -6deg)) translateY(0); }
-  50% { transform: rotate(var(--r, -6deg)) translateY(-6px); }
-}
-.nb-float {
-  animation: nbWobble 4s ease-in-out infinite;
-}
-@media (prefers-reduced-motion: reduce) {
-  .nb-float, .nb-cursor { animation: none; }
-}
-
 /* ===== Admin: neo-brutalism seragam dengan situs ===== */
 .admin-nb main h1 { font-family: var(--font-display, inherit); color: #1b1a3a; }
 .dark .admin-nb main h1 { color: #fff; }
@@ -196,6 +136,7 @@ button {
 
 /* Ulasan berjalan (kanan ke kiri). Tetap bergerak pelan; pengguna bisa menjeda lewat tombol/hover. */
 .ulasan-track { animation: ulasan-jalan 40s linear infinite; }
+.ulasan-track:hover, .ulasan-track:focus-within { animation-play-state: paused; }
 @keyframes ulasan-jalan { from { transform: translateX(0); } to { transform: translateX(-50%); } }
 
 .maskot-hero { animation: maskot-goyang 3s ease-in-out infinite; }
@@ -204,7 +145,6 @@ button {
 
 /* panel detail */
 @keyframes sheetUp { from { transform: translateY(40px); opacity: 0; } }
-@keyframes sheetFade { from { opacity: 0; } }
 .sheet-up { animation: sheetUp .22s cubic-bezier(.2,1.1,.4,1); }
-.sheet-fade { animation: sheetFade .15s ease; }
-@media (prefers-reduced-motion: reduce) { .sheet-up, .sheet-fade { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .sheet-up { animation: none; } }
+html:has(dialog[open]) { overflow: hidden; }

@@ -1,9 +1,8 @@
 "use client";
 
 import PetaMurid from "./PetaMurid";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import QRCode from "qrcode";
 
 interface Player { id: string; name: string; score: number; caught: number; quiz_right: number; quiz_wrong: number; finished: boolean }
 interface Live {
@@ -11,18 +10,25 @@ interface Live {
   serverNow: number; startsAt: number | null; endsAt: number | null; players: Player[];
 }
 
-export default function RuangLive({ roomId, code, setId, title, game = "kupu-kupu", opts }: { opts?: Record<string, number>; game?: string; roomId: string; code: string; setId: string; title: string }) {
+/** Hitung mundur sendiri, supaya daftar murid tidak ikut digambar ulang tiap setengah detik. */
+function SisaWaktu({ startsAt, endsAt, offset, tanpaWaktu }: { startsAt: number; endsAt: number; offset: number; tanpaWaktu: boolean }) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => { const t = setInterval(() => setNow(Date.now()), 500); return () => clearInterval(t); }, []);
+  const toStart = Math.ceil((startsAt - now - offset) / 1000), remain = Math.ceil((endsAt - now - offset) / 1000);
+  if (toStart > 0) return <>Mulai {toStart}…</>;
+  if (remain <= 0) return <>Menghitung hasil…</>;
+  return <>{tanpaWaktu ? "Berlangsung · tekan Hentikan bila selesai" : `Berlangsung · ${remain} dtk`}</>;
+}
+
+export default function RuangLive({ qr, roomId, code, setId, title, game = "kupu-kupu", opts }: { qr: string; opts?: Record<string, number>; game?: string; roomId: string; code: string; setId: string; title: string }) {
   const [live, setLive] = useState<Live | null>(null);
   const [offset, setOffset] = useState(0);
-  const [tick, setTick] = useState(0);
-  const [qr, setQr] = useState("");
   const cari = game === "cari-soal";
   const [duration, setDuration] = useState(cari ? 14400 : 90); // Cari Soal Yuk: tanpa batas waktu, guru yang menghentikan
   const [quizEvery, setQuizEvery] = useState(cari ? (opts?.mode === 0 ? 0 : 1) : 3);
   const [perPaper, setPerPaper] = useState(opts?.per || 1);
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
-  const joinRef = useRef("");
 
   const load = useCallback(async () => {
     try {
@@ -40,12 +46,11 @@ export default function RuangLive({ roomId, code, setId, title, game = "kupu-kup
     const t = setInterval(() => { if (live?.status !== "finished" && !document.hidden) load(); }, 3000);
     return () => clearInterval(t);
   }, [load, live?.status]);
-  useEffect(() => { const t = setInterval(() => setTick((x) => x + 1), 500); return () => clearInterval(t); }, []);
-
-  useEffect(() => {
-    joinRef.current = `${window.location.origin}/ruang/${code}`;
-    QRCode.toDataURL(joinRef.current, { margin: 1, width: 360, color: { dark: "#1b1a3a", light: "#ffffff" } }).then(setQr).catch(() => setQr(""));
-  }, [code]);
+  // Langsung hilang dari daftar; kalau server menolak, pemuatan ulang di post() memunculkannya lagi
+  function keluarkan(pid: string) {
+    setLive((l) => l && { ...l, players: l.players.filter((p) => p.id !== pid) });
+    post("keluarkan", { pid });
+  }
 
   async function post(path: string, body?: unknown) {
     setBusy(true); setErr("");
@@ -57,11 +62,8 @@ export default function RuangLive({ roomId, code, setId, title, game = "kupu-kup
     } finally { setBusy(false); }
   }
 
-  const now = Date.now() + offset; void tick;
   const status = live?.status ?? "lobby";
   const players = live?.players ?? [];
-  const toStart = live?.startsAt ? Math.ceil((live.startsAt - now) / 1000) : 0;
-  const remain = live?.endsAt ? Math.max(0, Math.ceil((live.endsAt - now) / 1000)) : 0;
   const maxScore = Math.max(1, ...players.map((p) => p.score));
 
   return (
@@ -73,7 +75,7 @@ export default function RuangLive({ roomId, code, setId, title, game = "kupu-kup
           <h1 className="font-display text-2xl sm:text-3xl font-bold text-nb-ink dark:text-white">{title}</h1>
         </div>
         <span className={`nb-sm rounded-full px-3 py-1 text-sm font-extrabold text-nb-ink ${status === "lobby" ? "bg-nb-yellow" : status === "playing" ? "bg-nb-mint" : "bg-nb-pink"}`}>
-          {status === "lobby" ? "Menunggu murid" : status === "playing" ? (toStart > 0 ? `Mulai ${toStart}…` : remain > 0 ? (cari ? "Berlangsung · tekan Hentikan bila selesai" : `Berlangsung · ${remain} dtk`) : "Menghitung hasil…") : "Selesai"}
+          {status === "lobby" ? "Menunggu murid" : status === "playing" ? <SisaWaktu startsAt={live?.startsAt ?? 0} endsAt={live?.endsAt ?? 0} offset={offset} tanpaWaktu={cari} /> : "Selesai"}
         </span>
       </div>
 
@@ -82,14 +84,15 @@ export default function RuangLive({ roomId, code, setId, title, game = "kupu-kup
         <aside className="nb rounded-2xl bg-white dark:bg-slate-900 p-5 text-center h-fit">
           <p className="text-xs font-bold uppercase tracking-wider text-gray-500">Kode ruang</p>
           <div className="font-mono text-5xl font-extrabold tracking-[0.2em] text-nb-ink dark:text-white mt-1" aria-label={`Kode ruang ${code.split("").join(" ")}`}>{code}</div>
-          {qr && /* eslint-disable-next-line @next/next/no-img-element */ <img src={qr} alt={`QR ruang ${code}`} className="mx-auto mt-3 w-44 h-44 rounded-lg border-2 border-nb-ink" />}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={qr} alt={`QR ruang ${code}`} width={176} height={176} className="mx-auto mt-3 w-44 h-44 rounded-lg border-2 border-nb-ink" />
           <p className="text-xs text-gray-500 mt-2">Murid buka <b>Mabar Yuk</b> lalu ketik kode ini, atau scan QR.</p>
 
           {status === "lobby" && (
             <div className="mt-4 space-y-3 text-left">
               {!cari && <label className="block text-xs font-bold">Lama bermain
                 <select value={duration} onChange={(e) => setDuration(Number(e.target.value))} className="nb-flat w-full mt-1 px-3 py-2 rounded-lg bg-white dark:bg-slate-950 text-sm">
-                  {(cari ? [300, 600, 900, 1200] : [60, 90, 120, 180]).map((d) => <option key={d} value={d}>{d >= 300 ? `${d / 60} menit` : `${d} detik`}</option>)}
+                  {[60, 90, 120, 180].map((d) => <option key={d} value={d}>{d} detik</option>)}
                 </select>
               </label>}
               {cari ? (
@@ -149,7 +152,7 @@ export default function RuangLive({ roomId, code, setId, title, game = "kupu-kup
               {players.map((p) => (
                 <li key={p.id} className="nb-flat rounded-full bg-nb-yellow/40 pl-3 pr-1 py-1 text-sm font-bold text-nb-ink dark:text-white flex items-center gap-1">
                   {p.name}
-                  <button aria-label={`Keluarkan ${p.name}`} onClick={() => post("keluarkan", { pid: p.id })} className="w-6 h-6 rounded-full hover:bg-white/70 text-xs">✕</button>
+                  <button aria-label={`Keluarkan ${p.name}`} onClick={() => keluarkan(p.id)} className="w-6 h-6 rounded-full hover:bg-white/70 text-xs">✕</button>
                 </li>
               ))}
             </ul>

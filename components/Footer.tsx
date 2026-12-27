@@ -9,7 +9,7 @@ export default function Footer() {
       <div className="container mx-auto max-w-[1200px] px-5 py-8 grid gap-6 md:grid-cols-[1.4fr_1fr_1fr]">
         <div>
           <div className="flex items-center gap-2 font-display font-bold text-xl">
-            <img src="/logo-main-yuk.png" alt="" width={36} height={36} className="w-9 h-9" />
+            <img src="/logo-main-yuk.webp" alt="" width={36} height={36} className="w-9 h-9" />
             <span>Main<span className="text-nb-yellow">-yuk</span></span>
           </div>
           <p className="mt-3 text-sm text-white/75 max-w-[360px]">

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { saveSet, deleteSet } from "@/app/(public)/guru/actions";
 import { CSV_TEMPLATE, MAX_SOAL, parseCsvSoal, type QuestionSet, type Soal } from "@/lib/soal";
 import { GAMES, gameLabel, SET_GAMES_FILTER } from "@/lib/games";
@@ -26,6 +26,14 @@ export default function SetEditor({ set }: { set: QuestionSet }) {
   const [pasteOpen, setPasteOpen] = useState(false);
   const [pasteText, setPasteText] = useState("");
   const [busy, setBusy] = useState(false);
+
+  // Peringatan bawaan browser saat tab ditutup/dimuat ulang sebelum disimpan
+  useEffect(() => {
+    if (!dirty) return;
+    const tahan = (e: BeforeUnloadEvent) => { e.preventDefault(); e.returnValue = ""; };
+    window.addEventListener("beforeunload", tahan);
+    return () => window.removeEventListener("beforeunload", tahan);
+  }, [dirty]);
 
   function update(i: number, patch: Partial<Soal>) {
     if (patch.a !== undefined) setNeedCheck((p) => { const n = new Set(p); n.delete(i); return n; });

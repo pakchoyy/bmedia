@@ -55,10 +55,6 @@ export function normalizeUrl(raw: string): string | null {
   return u.toString();
 }
 
-export function normalizeTool(tool: string): string {
-  return tool.trim().toLowerCase();
-}
-
 export function waNumber(raw: string | null | undefined): string | null {
   const digits = (raw ?? "").replace(/\D/g, "");
   if (digits.length < 9) return null;

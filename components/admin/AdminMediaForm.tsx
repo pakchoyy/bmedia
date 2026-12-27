@@ -1,12 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
 import {
   createMedia,
   updateMedia,
-  type ActionResult,
 } from "@/app/admin/actions";
 import { CATEGORIES, JENJANG_OPTIONS, KELAS_OPTIONS } from "@/lib/constants";
 import type { Jenjang, Media, MediaCategory } from "@/types/media";
@@ -14,13 +11,9 @@ import type { ThumbCrop } from "@/lib/storage";
 import ThumbnailUpload from "../ThumbnailUpload";
 import Icon from "../Icon";
 
-export interface AdminMediaFormProps {
-  mode: "create" | "edit";
-  media?: Media;
-}
 
-export default function AdminMediaForm({ mode, media }: AdminMediaFormProps) {
-  const router = useRouter();
+/** Form media admin: tanpa `media` = tambah baru, dengan `media` = edit. */
+export default function AdminMediaForm({ media, onSaved, onCancel }: { media?: Media; onSaved: () => void; onCancel: () => void }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -88,22 +81,10 @@ export default function AdminMediaForm({ mode, media }: AdminMediaFormProps) {
       guru_wa: form.guru_wa,
     };
 
-    let res: ActionResult;
-    if (mode === "edit" && media) {
-      res = await updateMedia(media.id, input);
-    } else {
-      res = await createMedia(input);
-    }
+    const res = media ? await updateMedia(media.id, input) : await createMedia(input);
     setBusy(false);
-
-    if (!res.ok) {
-      setError(res.error);
-      return;
-    }
-    router.push(
-      mode === "edit" ? `/admin/submissions/${media?.id}` : "/admin/media"
-    );
-    router.refresh();
+    if (res.ok) onSaved();
+    else setError(res.error);
   };
 
   const field =
@@ -176,7 +157,6 @@ export default function AdminMediaForm({ mode, media }: AdminMediaFormProps) {
             <option value="">
               {form.jenjang ? "Pilih Kelas..." : "Pilih Jenjang terlebih dahulu"}
             </option>
-            <option value="Umum / Semua Kelas">Umum / Semua Kelas</option>
             {KELAS_OPTIONS.map((k) => (
               <option key={k.label} value={k.label}>
                 {k.label}
@@ -318,12 +298,13 @@ export default function AdminMediaForm({ mode, media }: AdminMediaFormProps) {
       )}
 
       <div className="flex justify-end gap-3 pt-2">
-        <Link
-          href={mode === "edit" && media ? `/admin/submissions/${media.id}` : "/admin/media"}
+        <button
+          type="button"
+          onClick={onCancel}
           className="px-5 py-2.5 rounded-lg text-sm font-semibold text-gray-600 hover:bg-gray-100 transition-colors"
         >
           Batal
-        </Link>
+        </button>
         <button
           type="submit"
           disabled={busy}
@@ -334,7 +315,7 @@ export default function AdminMediaForm({ mode, media }: AdminMediaFormProps) {
               <Icon name="hourglass" className="animate-pulse" />
               Menyimpan...
             </>
-          ) : mode === "edit" ? (
+          ) : media ? (
             "Simpan Perubahan"
           ) : (
             "Tambah Media"

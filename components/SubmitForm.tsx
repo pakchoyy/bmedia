@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { CATEGORIES, JENJANG_OPTIONS, KELAS_OPTIONS } from "@/lib/constants";
 import WaGroupButton from "./WaGroupButton";
@@ -21,6 +21,10 @@ const MAPEL_OPTIONS = [
   "Seni",
   "Lainnya",
 ];
+
+const GRUP_KELAS: Record<string, string> = {
+  TK: "TK/PAUD", SD: "SD/MI", SMP: "SMP/MTs", SMA: "SMA/SMK/MA", SMK: "SMA/SMK/MA", Umum: "",
+};
 
 const emptyForm = {
   title: "",
@@ -102,19 +106,7 @@ export default function SubmitForm() {
       thumbnail_zoom: crop.zoom,
     }));
 
-  const filteredKelasOptions = useMemo(() => {
-    if (!form.jenjang) return KELAS_OPTIONS;
-    const jenjangMap: Record<string, string[]> = {
-      TK: ["TK/PAUD"],
-      SD: ["SD/MI"],
-      SMP: ["SMP/MTs"],
-      SMA: ["SMA/SMK/MA"],
-      SMK: ["SMA/SMK/MA"],
-      Umum: [""],
-    };
-    const allowedGroups = jenjangMap[form.jenjang] || [];
-    return KELAS_OPTIONS.filter((k) => allowedGroups.includes(k.group));
-  }, [form.jenjang]);
+  const filteredKelasOptions = KELAS_OPTIONS.filter((k) => k.group === GRUP_KELAS[form.jenjang]);
 
   const validate = (): boolean => {
     const errors: FieldErrors = {};

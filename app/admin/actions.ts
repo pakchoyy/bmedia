@@ -6,6 +6,7 @@ import bcrypt from "bcryptjs";
 import { sql } from "@/lib/db";
 import { normalizeUrl, isValidUrl } from "@/lib/utils";
 import { isStoredThumbnail } from "@/lib/storage";
+import { CATEGORIES, JENJANG_OPTIONS } from "@/lib/constants";
 import type { Jenjang, MediaCategory } from "@/types/media";
 
 export type ActionResult = { ok: true } | { ok: false; error: string };
@@ -42,6 +43,7 @@ export async function rejectSubmission(id: string, reason: string): Promise<Acti
   try {
     await sql`UPDATE media SET status = 'rejected', rejection_reason = ${reason.trim()} WHERE id = ${id}`;
     revalidatePath("/admin"); revalidatePath("/admin/submissions");
+    segarkanPublik(); revalidatePath("/catalog");
     return { ok: true };
   } catch (e: unknown) {
     return { ok: false, error: String(e) };
@@ -81,30 +83,38 @@ export interface MediaEditInput {
   guru_name: string; sekolah: string; guru_wa: string;
 }
 
+/** Rapikan dan periksa isian form media (dipakai tambah & edit). */
+function rapikan(input: MediaEditInput) {
+  const gagal = (error: string) => ({ ok: false as const, error });
+  const data = {
+    title: input.title.trim(), description: input.description.trim(), mapel: input.mapel.trim(),
+    jenjang: input.jenjang, kelas: input.kelas.trim(), category: input.category,
+    tool: input.tool.trim() || "Lainnya", link_url: normalizeUrl(input.link_url),
+    thumbnail_url: input.thumbnail_url?.trim() || null,
+    thumbnail_position: input.thumbnail_position ?? 50, thumbnail_pos_y: input.thumbnail_pos_y ?? 50,
+    thumbnail_zoom: input.thumbnail_zoom ?? 1,
+    guru_name: input.guru_name.trim(), sekolah: input.sekolah.trim() || "-", guru_wa: input.guru_wa.trim() || "-",
+  };
+  if (!data.title) return gagal("Judul media wajib diisi.");
+  if (!data.mapel) return gagal("Mata pelajaran wajib diisi.");
+  if (!JENJANG_OPTIONS.includes(data.jenjang)) return gagal("Jenjang tidak valid.");
+  if (!data.kelas) return gagal("Kelas wajib diisi.");
+  if (!CATEGORIES.some((c) => c.name === data.category)) return gagal("Tipe media tidak valid.");
+  if (!data.description) return gagal("Deskripsi wajib diisi.");
+  if (!data.guru_name) return gagal("Nama guru wajib diisi.");
+  if (!data.link_url) return gagal("Link media tidak valid.");
+  const t = data.thumbnail_url;
+  if (t && !isValidUrl(t) && !isStoredThumbnail(t)) return gagal("URL thumbnail tidak valid.");
+  return { ok: true as const, data };
+}
+
 export async function createMedia(input: MediaEditInput): Promise<ActionResult> {
   const denied = await guard();
   if (denied) return denied;
 
-  const title = input.title.trim();
-  const description = input.description.trim();
-  const mapel = input.mapel.trim();
-  const kelas = input.kelas.trim();
-  const guruName = input.guru_name.trim();
-
-  if (!title) return { ok: false, error: "Judul media wajib diisi." };
-  if (!mapel) return { ok: false, error: "Mata pelajaran wajib diisi." };
-  if (!jenjangOptions.includes(input.jenjang)) return { ok: false, error: "Jenjang tidak valid." };
-  if (!kelas) return { ok: false, error: "Kelas wajib diisi." };
-  if (!categoryOptions.includes(input.category)) return { ok: false, error: "Tipe media tidak valid." };
-  if (!description) return { ok: false, error: "Deskripsi wajib diisi." };
-  if (!guruName) return { ok: false, error: "Nama guru wajib diisi." };
-
-  const normalizedLink = normalizeUrl(input.link_url);
-  if (!normalizedLink) return { ok: false, error: "Link media tidak valid." };
-  const thumbnail = input.thumbnail_url?.trim() || null;
-  if (thumbnail && !isValidUrl(thumbnail) && !isStoredThumbnail(thumbnail)) {
-    return { ok: false, error: "URL thumbnail tidak valid." };
-  }
+  const cek = rapikan(input);
+  if (!cek.ok) return cek;
+  const m = cek.data;
 
   try {
     await sql`
@@ -112,11 +122,9 @@ export async function createMedia(input: MediaEditInput): Promise<ActionResult> 
         thumbnail_url, thumbnail_position, thumbnail_pos_y, thumbnail_zoom,
         guru_name, sekolah, guru_wa, status, plays)
       VALUES (
-        ${title}, ${description}, ${mapel}, ${input.jenjang}, ${kelas},
-        ${input.category}, ${input.tool.trim() || "Lainnya"}, ${normalizedLink},
-        ${thumbnail}, ${input.thumbnail_position ?? 50}, ${input.thumbnail_pos_y ?? 50},
-        ${input.thumbnail_zoom ?? 1}, ${guruName}, ${input.sekolah.trim() || "-"},
-        ${input.guru_wa.trim() || "-"}, 'approved', 0
+        ${m.title}, ${m.description}, ${m.mapel}, ${m.jenjang}, ${m.kelas}, ${m.category}, ${m.tool}, ${m.link_url},
+        ${m.thumbnail_url}, ${m.thumbnail_position}, ${m.thumbnail_pos_y}, ${m.thumbnail_zoom},
+        ${m.guru_name}, ${m.sekolah}, ${m.guru_wa}, 'approved', 0
       )
     `;
     revalidatePath("/admin/media"); segarkanPublik(); revalidatePath("/catalog");
@@ -130,24 +138,18 @@ export async function updateMedia(id: string, input: MediaEditInput): Promise<Ac
   const denied = await guard();
   if (denied) return denied;
 
-  const normalizedLink = normalizeUrl(input.link_url);
-  if (!normalizedLink) return { ok: false, error: "Link media tidak valid." };
-  const thumbnail = input.thumbnail_url?.trim() || null;
-  if (thumbnail && !isValidUrl(thumbnail) && !isStoredThumbnail(thumbnail)) {
-    return { ok: false, error: "URL thumbnail tidak valid." };
-  }
+  const cek = rapikan(input);
+  if (!cek.ok) return cek;
+  const m = cek.data;
 
   try {
     await sql`
       UPDATE media SET
-        title = ${input.title.trim()}, description = ${input.description.trim()},
-        mapel = ${input.mapel.trim()}, jenjang = ${input.jenjang},
-        kelas = ${input.kelas.trim()}, category = ${input.category},
-        tool = ${input.tool.trim()}, link_url = ${normalizedLink},
-        thumbnail_url = ${thumbnail}, thumbnail_position = ${input.thumbnail_position ?? 50},
-        thumbnail_pos_y = ${input.thumbnail_pos_y ?? 50}, thumbnail_zoom = ${input.thumbnail_zoom ?? 1},
-        guru_name = ${input.guru_name.trim()}, sekolah = ${input.sekolah.trim()},
-        guru_wa = ${input.guru_wa.trim()}, updated_at = now()
+        title = ${m.title}, description = ${m.description}, mapel = ${m.mapel}, jenjang = ${m.jenjang},
+        kelas = ${m.kelas}, category = ${m.category}, tool = ${m.tool}, link_url = ${m.link_url},
+        thumbnail_url = ${m.thumbnail_url}, thumbnail_position = ${m.thumbnail_position},
+        thumbnail_pos_y = ${m.thumbnail_pos_y}, thumbnail_zoom = ${m.thumbnail_zoom},
+        guru_name = ${m.guru_name}, sekolah = ${m.sekolah}, guru_wa = ${m.guru_wa}, updated_at = now()
       WHERE id = ${id}
     `;
     revalidatePath("/admin/submissions"); revalidatePath("/admin/submissions/" + id);
@@ -157,12 +159,6 @@ export async function updateMedia(id: string, input: MediaEditInput): Promise<Ac
     return { ok: false, error: String(e) };
   }
 }
-
-const jenjangOptions: Jenjang[] = ["TK", "SD", "SMP", "SMA", "SMK", "Umum"];
-const categoryOptions: MediaCategory[] = [
-  "Laboratorium Maya", "Multimedia Interaktif", "Game Edukasi",
-  "Quiz Interaktif", "Modul Digital", "Video Pembelajaran Interaktif", "Lainnya",
-];
 
 export async function changePassword(current: string, next: string): Promise<ActionResult> {
   const session = await getCurrentAdmin();
@@ -213,11 +209,12 @@ export async function deleteWebLink(id: string): Promise<ActionResult> {
 export async function moveWebLink(id: string, dir: -1 | 1): Promise<ActionResult> {
   const denied = await guard(); if (denied) return denied;
   try {
-    const rows = (await sql`SELECT id, sort FROM web_links ORDER BY sort, created_at`) as { id: string; sort: number }[];
+    const rows = (await sql`SELECT id FROM web_links ORDER BY sort, created_at`) as { id: string }[];
     const i = rows.findIndex((r) => r.id === id), j = i + dir;
     if (i < 0 || j < 0 || j >= rows.length) return { ok: true };
     [rows[i], rows[j]] = [rows[j], rows[i]];
-    for (let k = 0; k < rows.length; k++) await sql`UPDATE web_links SET sort = ${k + 1} WHERE id = ${rows[k].id}`;
+    // Nomori ulang dalam satu query, supaya nilai sort yang kembar tetap terurut benar
+    await sql`UPDATE web_links w SET sort = u.n FROM unnest(${rows.map((r) => r.id)}::uuid[]) WITH ORDINALITY AS u(id, n) WHERE w.id = u.id AND w.sort <> u.n`;
     segarkanPublik(); revalidatePath("/web-belajar"); revalidatePath("/admin/web-belajar");
     return { ok: true };
   } catch (e: unknown) { return { ok: false, error: String(e) }; }
@@ -261,7 +258,7 @@ export async function setUsulanTampil(id: string, tampil: boolean): Promise<Acti
 
 export async function deleteUsulan(id: string): Promise<ActionResult> {
   const denied = await guard(); if (denied) return denied;
-  try { await sql`DELETE FROM usulan WHERE id = ${id}`; revalidatePath("/admin/usulan"); return { ok: true }; }
+  try { await sql`DELETE FROM usulan WHERE id = ${id}`; revalidatePath("/admin/usulan"); segarkanPublik(); return { ok: true }; }
   catch (e: unknown) { return { ok: false, error: String(e) }; }
 }
 

@@ -14,7 +14,8 @@ export function generateStaticParams() { return MAIN_GAMES.map((g) => ({ slug: g
 export function generateMetadata({ params }: { params: { slug: string } }): Metadata {
   const g = getGame(params.slug);
   if (!g) return { title: "Game tidak ditemukan" };
-  return { title: g.title, description: g.tagline, openGraph: { images: [g.preview] } };
+  // Pratinjau tautan (WA dll.) memakai versi JPG karena lebih luas didukung
+  return { title: g.title, description: g.tagline, openGraph: { images: [g.preview.replace(".webp", ".jpg")] } };
 }
 
 export default async function PermainanPage({ params }: { params: { slug: string } }) {

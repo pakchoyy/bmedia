@@ -1,5 +1,4 @@
 import type { Media } from "@/types/media";
-import { CATEGORY_PLACEHOLDER_COLORS } from "@/lib/constants";
 import { thumbCropStyle } from "@/lib/storage";
 import Icon from "./Icon";
 import { CATEGORIES } from "@/lib/constants";
@@ -25,6 +24,7 @@ export default function MediaThumb({ media, className }: MediaThumbProps) {
         <img
           src={media.thumbnail_url}
           alt={media.title}
+          loading="lazy"
           className="object-cover w-full h-full"
           style={thumbCropStyle(media)}
         />
@@ -33,14 +33,13 @@ export default function MediaThumb({ media, className }: MediaThumbProps) {
   }
 
   // Sampul otomatis bergaya Main-yuk untuk karya tanpa gambar
-  const color = CATEGORY_PLACEHOLDER_COLORS[media.category] ?? "#2ec4b6";
   const cat = CATEGORIES.find((c) => c.name === media.category);
 
   return (
     <div
       className={`${className} relative flex items-center justify-center w-full h-full overflow-hidden`}
       style={{
-        backgroundColor: color,
+        backgroundColor: cat?.color ?? "#2ec4b6",
         backgroundImage: "radial-gradient(rgba(27,26,58,.18) 1.5px, transparent 1.5px)",
         backgroundSize: "14px 14px",
       }}

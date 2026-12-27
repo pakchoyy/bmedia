@@ -37,22 +37,5 @@ export interface Media {
   featured?: boolean;
 }
 
-export interface MediaInsert {
-  title: string;
-  mapel: string;
-  jenjang: Jenjang;
-  kelas: string;
-  category: MediaCategory;
-  tool: string;
-  link_url: string;
-  thumbnail_url?: string | null;
-  thumbnail_position?: number | null;
-  thumbnail_pos_y?: number | null;
-  thumbnail_zoom?: number | null;
-  description: string;
-  guru_name: string;
-  sekolah: string;
-  guru_wa: string;
-  status: "pending";
-  plays: 0;
-}
+/** Karya yang boleh dikirim ke halaman publik: tanpa nomor WA dan catatan admin. */
+export type PublicMedia = Omit<Media, "guru_wa" | "rejection_reason" | "status" | "updated_at">;

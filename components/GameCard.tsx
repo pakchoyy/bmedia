@@ -1,23 +1,24 @@
 "use client";
 
 import Link from "next/link";
-import type { Media } from "@/types/media";
+import type { PublicMedia } from "@/types/media";
 import { formatPlays } from "@/lib/utils";
 import MediaThumb from "./MediaThumb";
-import DetailSheet, { useDetailSheet } from "./DetailSheet";
+import { useDetailSheet } from "./DetailSheet";
 import Icon from "./Icon";
+import { CATEGORIES } from "@/lib/constants";
 
-export default function GameCard({ media, categoryColor }: { media: Media; categoryColor?: string }) {
+export default function GameCard({ media }: { media: PublicMedia }) {
   const trackOpen = () => {
     try {
       fetch(`/api/play/${media.id}`, { method: "POST", keepalive: true }).catch(() => {});
     } catch {}
   };
 
-  const sheet = useDetailSheet();
+  const openDetail = useDetailSheet();
   const openSheet = (e: React.MouseEvent) => {
     e.preventDefault();
-    sheet.open({
+    openDetail({
       key: media.id, title: media.title,
       cover: <MediaThumb media={media} className="w-full h-full" />,
       badges: [media.category, media.mapel, media.jenjang, media.kelas].filter(Boolean),
@@ -27,7 +28,6 @@ export default function GameCard({ media, categoryColor }: { media: Media; categ
   };
 
   return (
-    <>
     <Link
       href={`/media/${media.id}`}
       onClick={openSheet}
@@ -36,7 +36,7 @@ export default function GameCard({ media, categoryColor }: { media: Media; categ
       <div className="relative aspect-[16/10] overflow-hidden border-b-[3px] border-nb-ink dark:border-[var(--nb-ink)]">
         <MediaThumb media={media} className="w-full h-full transition-transform duration-500 group-hover:scale-105" />
         <span className="absolute top-2 left-2 z-10 inline-flex items-center gap-1 rounded-full border-2 border-nb-ink bg-white/85 backdrop-blur-sm px-2 py-0.5 text-[10px] sm:text-[11px] font-extrabold text-nb-ink shadow-[2px_2px_0_#1b1a3a]">
-          <span aria-hidden="true" className="w-2 h-2 rounded-full border border-nb-ink" style={{ backgroundColor: categoryColor || "#16a34a" }} />
+          <span aria-hidden="true" className="w-2 h-2 rounded-full border border-nb-ink" style={{ backgroundColor: CATEGORIES.find((c) => c.name === media.category)?.color }} />
           {media.category}
         </span>
         {media.featured && (
@@ -64,7 +64,5 @@ export default function GameCard({ media, categoryColor }: { media: Media; categ
         </div>
       </div>
     </Link>
-    <DetailSheet data={sheet.data} onClose={sheet.close} />
-    </>
   );
 }

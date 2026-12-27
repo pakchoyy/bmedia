@@ -30,7 +30,7 @@ export default async function CatalogPage() {
         </p>
       </div>
 
-      <SearchFilter media={media} bacaUrl />
+      <SearchFilter media={media} />
     </div>
   );
 }

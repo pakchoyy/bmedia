@@ -1,38 +1,26 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import Icon from "./Icon";
 
-interface ToastProps {
-  message: string;
-  visible: boolean;
-  variant?: "success" | "danger";
-}
+export interface ToastData { text: string; error?: boolean }
 
-export default function Toast({ message, visible, variant = "success" }: ToastProps) {
-  const [show, setShow] = useState(visible);
-
+/** Pesan singkat di pojok. Pemilik state mengosongkannya lewat onDone, jadi pesan yang sama bisa muncul lagi. */
+export default function Toast({ toast, onDone }: { toast: ToastData | null; onDone: () => void }) {
   useEffect(() => {
-    setShow(visible);
-    if (!visible) return;
-    const t = setTimeout(() => setShow(false), 3000);
+    if (!toast) return;
+    const t = setTimeout(onDone, 3000);
     return () => clearTimeout(t);
-  }, [visible]);
-
-  const bg = variant === "danger" ? "bg-danger" : "bg-success";
+  }, [toast]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
-    <div
-      className={`fixed right-5 ${bg} text-white px-8 py-4 rounded-lg shadow-lg flex items-center gap-4 font-semibold z-[9999] transition-all duration-500`}
-      style={{
-        bottom: show ? 20 : -100,
-      }}
-    >
-      <Icon
-        name={variant === "danger" ? "xmark" : "circle-check"}
-        className="text-2xl"
-      />
-      <span>{message}</span>
+    <div role="status" className="fixed right-5 bottom-5 z-[9999] max-w-[calc(100vw-2.5rem)]">
+      {toast && (
+        <div className={`sheet-up ${toast.error ? "bg-danger" : "bg-success"} text-white px-8 py-4 rounded-lg shadow-lg flex items-center gap-4 font-semibold`}>
+          <Icon name={toast.error ? "xmark" : "circle-check"} className="text-2xl shrink-0" />
+          <span>{toast.text}</span>
+        </div>
+      )}
     </div>
   );
 }

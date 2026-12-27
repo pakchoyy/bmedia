@@ -10,6 +10,7 @@ export function normalizeRoomCode(code: string): string {
 export function isRoomCode(code: string): boolean {
   return /^\d{5}$/.test(code);
 }
+export const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export function randomRoomCode(): string {
   const b = new Uint32Array(1);
   crypto.getRandomValues(b);
@@ -61,13 +62,3 @@ export async function settleRoom(roomId: string, force = false): Promise<boolean
   `;
   return true;
 }
-
-export async function leaderboard(roomId: string, limit = 100) {
-  const rows = await sql`
-    SELECT id, name, score, caught, quiz_right, quiz_wrong, finished
-    FROM room_players WHERE room_id = ${roomId}
-    ORDER BY score DESC, joined_at ASC LIMIT ${limit}
-  `;
-  return rows as { id: string; name: string; score: number; caught: number; quiz_right: number; quiz_wrong: number; finished: boolean }[];
-}
-

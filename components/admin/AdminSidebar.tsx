@@ -37,7 +37,7 @@ export default function AdminSidebar({ email, onNavigate }: AdminSidebarProps) {
     <div className="flex flex-col h-full bg-white dark:bg-slate-900 border-r-[3px] border-nb-ink">
       <div className="p-5 border-b-[3px] border-nb-ink bg-nb-yellow">
         <Link href="/admin" onClick={onNavigate} className="flex items-center gap-2">
-          <img src="/logo-main-yuk.png" alt="" className="w-9 h-9 object-contain" />
+          <img src="/logo-main-yuk.webp" alt="" className="w-9 h-9 object-contain" />
           <div>
             <div className="font-display font-bold text-nb-ink text-lg leading-tight">
               Main-yuk

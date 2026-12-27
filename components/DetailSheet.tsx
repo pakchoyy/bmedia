@@ -1,45 +1,43 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
+import { createContext, useContext, useEffect, useRef, useState } from "react";
+import Dialog, { SHEET } from "./Dialog";
 
 export type SheetAction = { label: string; href: string; tone?: "main" | "plain"; external?: boolean; onClick?: () => void };
 export type SheetData = { key: string; title: string; cover?: React.ReactNode; badges?: string[]; desc?: string; steps?: string[]; meta?: string; actions: SheetAction[] };
 
-/** Panel detail di tempat (bottom sheet di HP, modal di layar lebar). Tombol Kembali di HP menutup panel. */
-export function useDetailSheet() {
+const SheetContext = createContext<(d: SheetData, noPush?: boolean) => void>(() => {});
+
+/** Fungsi untuk membuka panel detail dari kartu mana pun. */
+export const useDetailSheet = () => useContext(SheetContext);
+
+/** Satu panel detail untuk semua kartu. Tombol Kembali di HP menutup panel. */
+export function SheetProvider({ children }: { children: React.ReactNode }) {
   const [data, setData] = useState<SheetData | null>(null);
   const pushed = useRef(false);
   useEffect(() => {
-    const onPop = () => { if (pushed.current) { pushed.current = false; setData(null); } };
+    const onPop = () => { pushed.current = false; setData(null); };
     window.addEventListener("popstate", onPop);
     return () => window.removeEventListener("popstate", onPop);
   }, []);
-  const open = (d: SheetData, noPush = false) => {
+  const [open] = useState(() => (d: SheetData, noPush = false) => {
     setData(d);
     if (!pushed.current && !noPush) { history.pushState({ sheet: d.key }, "", `?lihat=${encodeURIComponent(d.key)}`); pushed.current = true; }
-  };
+  });
   const close = () => { if (pushed.current) history.back(); else setData(null); };
-  return { data, open, close };
+  return (
+    <SheetContext.Provider value={open}>
+      {children}
+      {data && <DetailSheet data={data} onClose={close} />}
+    </SheetContext.Provider>
+  );
 }
 
-export default function DetailSheet({ data, onClose }: { data: SheetData | null; onClose: () => void }) {
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!data) return;
-    const k = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
-    document.addEventListener("keydown", k);
-    const prev = document.body.style.overflow; document.body.style.overflow = "hidden";
-    ref.current?.focus();
-    return () => { document.removeEventListener("keydown", k); document.body.style.overflow = prev; };
-  }, [data, onClose]);
-  if (!data) return null;
+function DetailSheet({ data, onClose }: { data: SheetData; onClose: () => void }) {
   const btn = "nb-sm nb-press inline-flex items-center justify-center gap-2 rounded-xl min-h-[48px] px-4 font-extrabold text-nb-ink";
-  return createPortal(
-    <div className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center bg-nb-ink/55 sheet-fade" onClick={onClose}>
-      <div ref={ref} tabIndex={-1} role="dialog" aria-modal="true" aria-label={data.title}
-        className="relative w-full sm:max-w-[560px] max-h-[88vh] overflow-y-auto bg-white dark:bg-slate-900 border-[3px] border-nb-ink rounded-t-3xl sm:rounded-3xl shadow-[6px_6px_0_#1b1a3a] outline-none sheet-up"
-        onClick={(e) => e.stopPropagation()}>
+  return (
+    <Dialog label={data.title} onClose={onClose} className={`${SHEET} sm:max-w-[560px]`}>
+      <div className="relative">
         <div className="sm:hidden mx-auto mt-2 h-1.5 w-12 rounded-full bg-slate-300" aria-hidden="true" />
         <button onClick={onClose} aria-label="Tutup" className="absolute right-3 top-3 z-10 w-11 h-11 rounded-full nb-sm bg-white text-nb-ink font-black text-lg">✕</button>
         {data.cover && <div className="aspect-video overflow-hidden border-b-[3px] border-nb-ink m-3 rounded-2xl nb-sm">{data.cover}</div>}
@@ -66,7 +64,6 @@ export default function DetailSheet({ data, onClose }: { data: SheetData | null;
           </div>
         </div>
       </div>
-    </div>,
-    document.body
+    </Dialog>
   );
 }

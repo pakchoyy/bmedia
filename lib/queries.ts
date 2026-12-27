@@ -1,44 +1,37 @@
-import type { Media } from "@/types/media";
+import type { PublicMedia } from "@/types/media";
 import { sql } from "./db";
 
-export async function getApprovedMedia(): Promise<Media[]> {
+// Halaman publik mengirim baris ini ke browser: sebut kolomnya satu per satu, jangan SELECT * (ada nomor WA guru).
+
+export async function getApprovedMedia(): Promise<PublicMedia[]> {
   try {
     const rows = await sql`
-      SELECT * FROM media WHERE status = 'approved'
+      SELECT id, title, mapel, jenjang, kelas, category, tool, link_url, thumbnail_url, thumbnail_position,
+        thumbnail_pos_y, thumbnail_zoom, description, guru_name, sekolah, plays, submitted_at, featured
+      FROM media WHERE status = 'approved'
       ORDER BY submitted_at DESC
     `;
-    return rows as Media[];
+    return rows as PublicMedia[];
   } catch (e) {
     console.error("getApprovedMedia error:", e);
     return [];
   }
 }
 
-export async function getMediaById(id: string): Promise<Media | null> {
+export async function getMediaById(id: string): Promise<PublicMedia | null> {
   // Alamat ngawur (bot, tautan rusak) langsung 404 tanpa membangunkan database
   if (!/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id)) return null;
   try {
     const rows = await sql`
-      SELECT * FROM media WHERE id = ${id} AND status = 'approved'
+      SELECT id, title, mapel, jenjang, kelas, category, tool, link_url, thumbnail_url, thumbnail_position,
+        thumbnail_pos_y, thumbnail_zoom, description, guru_name, sekolah, plays, submitted_at, featured
+      FROM media WHERE id = ${id} AND status = 'approved'
       LIMIT 1
     `;
-    return (rows[0] as Media) ?? null;
+    return (rows[0] as PublicMedia) ?? null;
   } catch (e) {
     console.error("getMediaById error:", e);
     return null;
-  }
-}
-
-export async function getTrendingMedia(limit = 5): Promise<Media[]> {
-  try {
-    const rows = await sql`
-      SELECT * FROM media WHERE status = 'approved'
-      ORDER BY plays DESC LIMIT ${limit}
-    `;
-    return rows as Media[];
-  } catch (e) {
-    console.error("getTrendingMedia error:", e);
-    return [];
   }
 }
 
@@ -59,20 +52,6 @@ export async function getSiteStats(): Promise<SiteStats> {
   } catch (e) {
     console.error("getSiteStats error:", e);
     return { totalMedia: 0, totalTeachers: 0, totalPlays: 0 };
-  }
-}
-
-/** Karya kontributor yang dipilih admin ("Pilihan Main-yuk") */
-export async function getFeaturedMedia(limit = 8): Promise<Media[]> {
-  try {
-    const rows = await sql`
-      SELECT * FROM media WHERE status = 'approved' AND featured = true
-      ORDER BY plays DESC, submitted_at DESC LIMIT ${limit}
-    `;
-    return rows as Media[];
-  } catch (e) {
-    console.error("getFeaturedMedia error:", e);
-    return [];
   }
 }
 
@@ -103,13 +82,15 @@ export async function getKontributor(): Promise<Kontributor[]> {
 }
 
 /** Karya kontributor untuk beranda: Pilihan dulu, lalu yang terbaru */
-export async function getHomeKarya(limit = 8): Promise<Media[]> {
+export async function getHomeKarya(limit = 8): Promise<PublicMedia[]> {
   try {
     const rows = await sql`
-      SELECT * FROM media WHERE status = 'approved'
+      SELECT id, title, mapel, jenjang, kelas, category, tool, link_url, thumbnail_url, thumbnail_position,
+        thumbnail_pos_y, thumbnail_zoom, description, guru_name, sekolah, plays, submitted_at, featured
+      FROM media WHERE status = 'approved'
       ORDER BY featured DESC, submitted_at DESC LIMIT ${limit}
     `;
-    return rows as Media[];
+    return rows as PublicMedia[];
   } catch (e) {
     console.error("getHomeKarya error:", e);
     return [];
