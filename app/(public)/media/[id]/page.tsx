@@ -9,7 +9,7 @@ import GameCard from "@/components/GameCard";
 import Icon from "@/components/Icon";
 import { MEDIA_SITE_ORIGIN } from "@/lib/constants";
 
-export const revalidate = 60; // ISR
+export const revalidate = 3600; // ISR
 // dibuat saat pertama dibuka, lalu di-cache (ISR)
 export function generateStaticParams() { return []; }
 

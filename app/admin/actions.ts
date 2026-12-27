@@ -16,13 +16,19 @@ async function guard(): Promise<ActionResult | null> {
   return null;
 }
 
+/** Halaman publik di-cache 1 jam, jadi semua yang memuat data ini dibuang saat admin mengubah sesuatu. */
+function segarkanPublik() {
+  revalidatePath("/"); revalidatePath("/kontributor"); revalidatePath("/game");
+  revalidatePath("/(public)/media/[id]", "page"); revalidatePath("/(public)/permainan/[slug]", "page");
+}
+
 export async function approveSubmission(id: string): Promise<ActionResult> {
   const denied = await guard();
   if (denied) return denied;
   try {
     await sql`UPDATE media SET status = 'approved', rejection_reason = NULL, approved_at = now() WHERE id = ${id}`;
     revalidatePath("/admin"); revalidatePath("/admin/submissions");
-    revalidatePath("/"); revalidatePath("/catalog");
+    segarkanPublik(); revalidatePath("/catalog");
     return { ok: true };
   } catch (e: unknown) {
     return { ok: false, error: String(e) };
@@ -48,7 +54,7 @@ export async function deleteMedia(id: string): Promise<ActionResult> {
   try {
     await sql`DELETE FROM media WHERE id = ${id}`;
     revalidatePath("/admin"); revalidatePath("/admin/submissions");
-    revalidatePath("/admin/media"); revalidatePath("/"); revalidatePath("/catalog");
+    revalidatePath("/admin/media"); segarkanPublik(); revalidatePath("/catalog");
     return { ok: true };
   } catch (e: unknown) {
     return { ok: false, error: String(e) };
@@ -60,7 +66,7 @@ export async function setFeatured(id: string, featured: boolean): Promise<Action
   if (denied) return denied;
   try {
     await sql`UPDATE media SET featured = ${featured}, updated_at = now() WHERE id = ${id} AND status = 'approved'`;
-    revalidatePath("/"); revalidatePath("/catalog"); revalidatePath("/admin/media");
+    segarkanPublik(); revalidatePath("/catalog"); revalidatePath("/admin/media");
     return { ok: true };
   } catch (e: unknown) {
     return { ok: false, error: String(e) };
@@ -113,7 +119,7 @@ export async function createMedia(input: MediaEditInput): Promise<ActionResult> 
         ${input.guru_wa.trim() || "-"}, 'approved', 0
       )
     `;
-    revalidatePath("/admin/media"); revalidatePath("/"); revalidatePath("/catalog");
+    revalidatePath("/admin/media"); segarkanPublik(); revalidatePath("/catalog");
     return { ok: true };
   } catch (e: unknown) {
     return { ok: false, error: String(e) };
@@ -145,7 +151,7 @@ export async function updateMedia(id: string, input: MediaEditInput): Promise<Ac
       WHERE id = ${id}
     `;
     revalidatePath("/admin/submissions"); revalidatePath("/admin/submissions/" + id);
-    revalidatePath("/admin/media"); revalidatePath("/"); revalidatePath("/catalog");
+    revalidatePath("/admin/media"); segarkanPublik(); revalidatePath("/catalog");
     return { ok: true };
   } catch (e: unknown) {
     return { ok: false, error: String(e) };
@@ -190,7 +196,7 @@ export async function addWebLink(input: { name: string; url: string; description
   try {
     await sql`INSERT INTO web_links (name, url, description, mapel, kategori, cover, sort)
       VALUES (${name}, ${url}, ${description}, ${mapel}, ${kategori}, ${cover}, (SELECT COALESCE(MAX(sort), 0) + 1 FROM web_links))`;
-    revalidatePath("/"); revalidatePath("/web-belajar"); revalidatePath("/admin/web-belajar");
+    segarkanPublik(); revalidatePath("/web-belajar"); revalidatePath("/admin/web-belajar");
     return { ok: true };
   } catch (e: unknown) { return { ok: false, error: String(e) }; }
 }
@@ -199,7 +205,7 @@ export async function deleteWebLink(id: string): Promise<ActionResult> {
   const denied = await guard(); if (denied) return denied;
   try {
     await sql`DELETE FROM web_links WHERE id = ${id}`;
-    revalidatePath("/"); revalidatePath("/web-belajar"); revalidatePath("/admin/web-belajar");
+    segarkanPublik(); revalidatePath("/web-belajar"); revalidatePath("/admin/web-belajar");
     return { ok: true };
   } catch (e: unknown) { return { ok: false, error: String(e) }; }
 }
@@ -212,7 +218,7 @@ export async function moveWebLink(id: string, dir: -1 | 1): Promise<ActionResult
     if (i < 0 || j < 0 || j >= rows.length) return { ok: true };
     [rows[i], rows[j]] = [rows[j], rows[i]];
     for (let k = 0; k < rows.length; k++) await sql`UPDATE web_links SET sort = ${k + 1} WHERE id = ${rows[k].id}`;
-    revalidatePath("/"); revalidatePath("/web-belajar"); revalidatePath("/admin/web-belajar");
+    segarkanPublik(); revalidatePath("/web-belajar"); revalidatePath("/admin/web-belajar");
     return { ok: true };
   } catch (e: unknown) { return { ok: false, error: String(e) }; }
 }
@@ -232,7 +238,7 @@ export async function setSetting(key: string, value: string | null): Promise<Act
       await sql`INSERT INTO site_settings (key, value) VALUES (${key}, ${v})
         ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = now()`;
     }
-    revalidatePath("/"); revalidatePath("/game"); revalidatePath("/admin/tampilan");
+    segarkanPublik(); revalidatePath("/game"); revalidatePath("/admin/tampilan");
     return { ok: true };
   } catch (e: unknown) { return { ok: false, error: String(e) }; }
 }
@@ -248,7 +254,7 @@ export async function setUsulanTampil(id: string, tampil: boolean): Promise<Acti
   const denied = await guard(); if (denied) return denied;
   try {
     await sql`UPDATE usulan SET tampil = ${tampil}, dibaca = true WHERE id = ${id} AND jenis = 'Ulasan'`;
-    revalidatePath("/admin/usulan"); revalidatePath("/");
+    revalidatePath("/admin/usulan"); segarkanPublik();
     return { ok: true };
   } catch (e: unknown) { return { ok: false, error: String(e) }; }
 }
@@ -267,7 +273,7 @@ export async function setGameMeta(slug: string, meta: { mapel: string; fase: str
   try {
     await sql`INSERT INTO site_settings (key, value) VALUES (${"meta_" + slug}, ${value})
       ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = now()`;
-    revalidatePath("/"); revalidatePath("/game"); revalidatePath("/admin/tampilan");
+    segarkanPublik(); revalidatePath("/game"); revalidatePath("/admin/tampilan");
     return { ok: true };
   } catch (e: unknown) { return { ok: false, error: String(e) }; }
 }

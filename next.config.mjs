@@ -4,6 +4,11 @@ const nextConfig = {
   async headers() {
     return [
       { source: "/games/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=0, must-revalidate" }] },
+      // Pustaka dan aset pihak ketiga yang tidak pernah diubah: simpan 30 hari di browser
+      ...["three.module.min.js", "twemoji.min.js", "addons/:path*", "models/:path*", "kenney/:path*"].map((f) => ({
+        source: `/games/_shared/${f}`,
+        headers: [{ key: "Cache-Control", value: "public, max-age=2592000" }],
+      })),
     ];
   },
   async redirects() {

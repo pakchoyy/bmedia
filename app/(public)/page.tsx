@@ -13,8 +13,8 @@ import { MAIN_GAMES } from "@/lib/games";
 import { getWebLinks } from "@/lib/links";
 import { getSettings, coverKey, gameMeta, HERO_KEY, HERO_DEFAULT } from "@/lib/settings";
 
-// ISR: halaman dibuat ulang paling sering tiap 60 dtk (admin memanggil revalidatePath("/") saat ada perubahan)
-export const revalidate = 60;
+// ISR: halaman dibuat ulang paling sering tiap 1 jam (admin memanggil revalidatePath("/") saat ada perubahan)
+export const revalidate = 3600;
 
 const getHomeData = cachedRead("home-data", () =>
   Promise.all([getHomeKarya(8), getUlasan(), getSiteStats(), getWebLinks(), getSettings(), getGamePlays()]));

@@ -10,7 +10,7 @@ export const metadata: Metadata = {
   description: "Game edukasi Main-yuk yang bisa memakai soal buatan guru sendiri.",
 };
 
-export const revalidate = 60; // ISR
+export const revalidate = 3600; // ISR
 
 export default async function GameIndexPage() {
   const s = await cachedRead("settings", getSettings)();

@@ -15,6 +15,8 @@ export async function getApprovedMedia(): Promise<Media[]> {
 }
 
 export async function getMediaById(id: string): Promise<Media | null> {
+  // Alamat ngawur (bot, tautan rusak) langsung 404 tanpa membangunkan database
+  if (!/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id)) return null;
   try {
     const rows = await sql`
       SELECT * FROM media WHERE id = ${id} AND status = 'approved'
