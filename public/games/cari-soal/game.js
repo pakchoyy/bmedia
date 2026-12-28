@@ -296,13 +296,20 @@ function hud() { $('hFound').textContent = '📄 ' + found + '/' + papers.length
 function setInstr(t) { const el = $('instr'); if (el.textContent !== t) el.textContent = t; }
 
 /* ---------------- Mabar: kirim posisi, terima murid lain ---------------- */
-let posT = 0, myName = '', posAt = 0, posWait = false;
+let posT = 0, myName = '', posAt = 0, posWait = false, posV = { x: 0, z: 0 };
+const vel = { x: 0, z: 0 }; // kecepatan jalan sendiri (m/dtk), diisi di frame()
+// Hemat server: 2 dtk saat diri sendiri atau ada teman yang berjalan, 4 dtk saat semua diam, 5 dtk saat membuka kertas.
+// Mulai jalan, berhenti, atau belok tajam dikirim lebih cepat (1 dtk) supaya teman melihat gerak yang benar.
+function posJeda() {
+  const now = Math.hypot(vel.x, vel.z), sent = Math.hypot(posV.x, posV.z);
+  const berubah = (now > 0.5) !== (sent > 0.5) || (now > 0.5 && vel.x * posV.x + vel.z * posV.z < 0.5 * now * sent);
+  return berubah ? 1000 : openP ? 5000 : now > 0.5 || [...others.values()].some((o) => o.vx || o.vz) ? 2000 : 4000;
+}
 function syncPos() {
   if (!ROOM || !playing || posWait || document.hidden) return;
-  // Hemat server: tiap 1 detik saat berjalan-jalan, tiap 3 detik saat kertas soal sedang dibuka
-  if (performance.now() - posAt < (openP ? 2900 : 900)) return;
-  posAt = performance.now(); posWait = true;
-  fetch('/api/ruang/' + ROOM.code + '/pos', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pid: ROOM.pid, tok: ROOM.tok, x: +P.x.toFixed(2), z: +P.z.toFixed(2), r: +P.yaw.toFixed(2), f: found }) })
+  if (performance.now() - posAt < posJeda() - 100) return;
+  posAt = performance.now(); posWait = true; posV = { x: +vel.x.toFixed(1), z: +vel.z.toFixed(1) };
+  fetch('/api/ruang/' + ROOM.code + '/pos', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pid: ROOM.pid, tok: ROOM.tok, x: +P.x.toFixed(2), z: +P.z.toFixed(2), r: +P.yaw.toFixed(2), f: found, vx: posV.x, vz: posV.z }) })
     .then((r) => (r.ok ? r.json() : null)).then((d) => {
       if (!d || !Array.isArray(d.players)) return;
       const seen = new Set();
@@ -311,9 +318,8 @@ function syncPos() {
       d.players.forEach((pl) => { const i = all.indexOf(pl.name);
         seen.add(pl.id);
         let o = others.get(pl.id);
-        if (!o) { const k = makeKid(COLORS[i % COLORS.length], defaultChar(i), pl.name + ' · ' + (pl.f || 0)); o = { k, tx: pl.x, tz: pl.z, tr: pl.r, f: pl.f, vx: 0, vz: 0, t: performance.now() }; o.k.g.position.set(pl.x, 0, pl.z); others.set(pl.id, o); }
-        if (o.pt !== pl.t) { if (o.pt !== undefined) { const dt = Math.max(0.3, (pl.t - o.pt) / 1000); o.vx = (pl.x - o.px0) / dt; o.vz = (pl.z - o.pz0) / dt; } o.pt = pl.t; o.px0 = pl.x; o.pz0 = pl.z; o.t = performance.now(); }
-        o.tx = pl.x; o.tz = pl.z; o.tr = pl.r;
+        if (!o) { const k = makeKid(COLORS[i % COLORS.length], defaultChar(i), pl.name + ' · ' + (pl.f || 0)); o = { k, tx: pl.x, tz: pl.z, tr: pl.r, ex: pl.x, ez: pl.z, f: pl.f, vx: 0, vz: 0, t: performance.now() }; o.k.g.position.set(pl.x, 0, pl.z); others.set(pl.id, o); }
+        if (o.pt !== pl.t) { o.pt = pl.t; o.t = performance.now(); o.vx = pl.vx || 0; o.vz = pl.vz || 0; o.tx = o.ex = pl.x; o.tz = o.ez = pl.z; o.tr = pl.r; }
         if (o.f !== pl.f) { o.f = pl.f; o.k.g.remove(o.k.r.label); const lb = nameSprite(pl.name + ' · ' + pl.f, '#ffffff'); lb.position.set(0, 3.3, 0); lb.scale.set(2.2, 0.55, 1); o.k.g.add(lb); o.k.r.label = lb; }
       });
       others.forEach((o, id) => { if (!seen.has(id)) { scene.remove(o.k.g); others.delete(id); } });
@@ -390,8 +396,9 @@ function collide(x, z) {
 }
 function frame(t) {
   requestAnimationFrame(frame);
-  const dt = Math.min(0.05, (t - (last || t)) / 1000); last = t;
+  const nyata = Math.min(1, (t - (last || t)) / 1000), dt = Math.min(0.05, nyata); last = t; // nyata: waktu asli, untuk HP yang lambat
   let moving = false;
+  const x0 = P.x, z0 = P.z;
   if (playing && $('paper').classList.contains('hidden')) {
     // tanpa batas waktu (kecuali Mabar yang diatur guru)
     let fx = 0, fz = 0;
@@ -414,8 +421,9 @@ function frame(t) {
     const a = $('act'); a.classList.toggle('dim', !near); a.textContent = near ? '📄 Buka kertas ' + (near.i + 1) : 'Cari kertas…';
     setInstr(near ? 'Ketemu kertas! Tekan Buka.' : (found >= papers.length ? 'Semua kertas sudah ditemukan! 🎉' : 'Sisa ' + (papers.length - found) + ' kertas. Telusuri sekolah dengan teliti…'));
   }
+  if (nyata > 0) { vel.x = (P.x - x0) / nyata; vel.z = (P.z - z0) / nyata; }
   if (me) { me.g.position.set(P.x, 0, P.z); me.g.rotation.y = P.yaw + Math.PI; animKid(me, moving, dt, t); }
-  others.forEach((o) => { const g = o.k.g, ag = Math.min(1.3, (performance.now() - o.t) / 1000), ex = o.tx + (o.vx || 0) * ag, ez = o.tz + (o.vz || 0) * ag, mv = Math.hypot(ex - g.position.x, ez - g.position.z) > 0.05 || Math.hypot(o.vx || 0, o.vz || 0) > 0.3; g.position.x += (ex - g.position.x) * Math.min(1, dt * 10); g.position.z += (ez - g.position.z) * Math.min(1, dt * 10); let d = (o.tr + Math.PI) - g.rotation.y; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; g.rotation.y += d * Math.min(1, dt * 8); animKid(o.k, mv, dt, t); });
+  others.forEach((o) => { const g = o.k.g, ag = Math.min(1.2, (performance.now() - o.t) / 1000), gx = o.tx + o.vx * ag, gz = o.tz + o.vz * ag; if (!collide(gx, gz)) { o.ex = gx; o.ez = gz; } const ex = o.ex, ez = o.ez, mv = Math.hypot(ex - g.position.x, ez - g.position.z) > 0.05; g.position.x += (ex - g.position.x) * Math.min(1, nyata * 10); g.position.z += (ez - g.position.z) * Math.min(1, nyata * 10); let d = (o.tr + Math.PI) - g.rotation.y; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; g.rotation.y += d * Math.min(1, dt * 8); animKid(o.k, mv, dt, t); });
   papers.forEach((p) => { if (!p.flat) p.m.rotation.z = Math.sin(t / 500 + p.ph) * 0.06; const d = Math.hypot(p.g.position.x - P.x, p.g.position.z - P.z); p.glow.material.opacity = p.found ? 0 : Math.max(0, 1 - d / 3) * (0.5 + 0.5 * Math.sin(t / 200)); });
   if (scene.userData.flag) scene.userData.flag.children.forEach((c, i) => { c.rotation.y = Math.sin(t / 260 + i) * 0.3; });
   // kamera orang ketiga
